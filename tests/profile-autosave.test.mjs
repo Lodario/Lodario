@@ -18,20 +18,24 @@ const { createProfileAutosave } = load('../lib/profile-autosave.ts');
 
 test('training saves remain compatible with the old schema without silently discarding selected body areas', async () => {
   const sessionTypes = load('../lib/session-types.ts', name => name === './types' ? load('../lib/types.ts') : realRequire(name));
-  const makeStorage = ({missing = true, duplicate = false} = {}) => {
+  const makeStorage = ({missing = true, duplicate = false, enabled = true} = {}) => {
     const writes = [];
     const chain = {select() {return this;},eq() {return this;},neq() {return this;},
       async limit() {return {data: duplicate ? [{id:'already-logged'}] : [],error:null};},
       async upsert(row) {writes.push(row); return {error:missing && 'body_areas' in row ? {code:'PGRST204',message:'body_areas is missing from the schema cache'} : null};}};
     const {StorageService} = load('../lib/storage.ts', name => {
       if(name === './supabase') return {supabase:{auth:{getUser:async()=>({data:{user:{id:'owner'}}})},from:()=>chain}};
-      if(name === './session-types') return sessionTypes;
+      if(name === './session-types') return {...sessionTypes, TRAINING_BODY_AREAS_ENABLED: enabled};
       if(name === './player-names' || name === './injury-status') return {};
       throw Error('Unexpected import: '+name);
     });
     return {StorageService,writes};
   };
   const log={id:'session',date:'2026-11-05',sessionType:'Gym',duration:60,intensity:5,sprinting:'no',painActive:false};
+  const disabled=makeStorage({enabled:false});
+  await disabled.StorageService.saveTrainingLog({...log,bodyAreas:['core']});
+  assert.equal(disabled.writes.length,1);
+  assert.equal('body_areas' in disabled.writes[0],false);
   const legacy=makeStorage();
   await legacy.StorageService.saveTrainingLog(log);
   assert.equal(legacy.writes.length,2);

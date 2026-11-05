@@ -1,5 +1,8 @@
 import { TRAINING_BODY_AREAS, type SessionType, type TrainingBodyArea } from './types';
 
+// Saved for later use; body-specific controls and database writes are disabled.
+export const TRAINING_BODY_AREAS_ENABLED = false;
+
 export const CONDITIONING_SESSION_TYPES = ['Cardio', 'Gym', 'HIIT', 'InjuryPrevention'] as const;
 
 export function isConditioningSessionType(type: SessionType): boolean {

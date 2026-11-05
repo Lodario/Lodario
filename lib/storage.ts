@@ -10,7 +10,7 @@ import {
 } from './types';
 import { normalizePlayerDisplayName } from './player-names';
 import { shouldTreatPainAsInjury } from './injury-status';
-import { getTrainingBodyAreas } from './session-types';
+import { getTrainingBodyAreas, TRAINING_BODY_AREAS_ENABLED } from './session-types';
 
 export class StorageService {
   private static isMissingCalendarDescriptionError(error: { message?: string | null; details?: string | null } | null | undefined): boolean {
@@ -224,7 +224,7 @@ export class StorageService {
         intensity: log.intensity,
         sprinting: log.sprinting,
         performance: log.performance ?? null,
-        body_areas: getTrainingBodyAreas(log.sessionType, log.bodyAreas),
+        ...(TRAINING_BODY_AREAS_ENABLED ? { body_areas: getTrainingBodyAreas(log.sessionType, log.bodyAreas) } : {}),
         pain_active: log.painActive,
         pain_level: log.painLevel ?? null,
         pain_notes: log.painNotes ?? null,
@@ -235,7 +235,7 @@ export class StorageService {
     // An older backend must not prevent ordinary logs from saving during rollout.
     // Selected tags are never silently dropped when their migration is missing.
     if (error && ['42703', 'PGRST204'].includes(error.code) && error.message.includes('body_areas')) {
-      if (payload.body_areas.length) throw Object.assign(new Error('Trained body areas are not available yet. Clear those selections to save your session.'), { code: 'BODY_AREAS_UNAVAILABLE' });
+      if (payload.body_areas?.length) throw Object.assign(new Error('Trained body areas are not available yet. Clear those selections to save your session.'), { code: 'BODY_AREAS_UNAVAILABLE' });
       const { body_areas: _bodyAreas, ...legacyPayload } = payload;
       ({ error } = await supabase.from('training_logs').upsert(legacyPayload, { onConflict: 'id' }));
     }

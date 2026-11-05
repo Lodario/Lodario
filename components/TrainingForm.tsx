@@ -5,7 +5,7 @@ import { ChevronDown, Dumbbell, Pencil } from 'lucide-react';
 import { useData } from '../lib/DataContext';
 import { Rating } from './logging/Rating';
 import { BodyAreaSelector } from './logging/BodyAreaSelector';
-import { SESSION_LABELS as sessionLabels, SESSION_CONTEXT, getTrainingBodyAreas, isConditioningSessionType } from '../lib/session-types';
+import { SESSION_LABELS as sessionLabels, SESSION_CONTEXT, getTrainingBodyAreas, isConditioningSessionType, TRAINING_BODY_AREAS_ENABLED } from '../lib/session-types';
 import { PainPanel } from './logging/PainPanel';
 import { TrainingLog, SESSION_TYPES, SessionType, SprintingOption, TrainingBodyArea } from '../lib/types';
 import { isAutomaticInjuryPainLevel } from '../lib/injury-status';
@@ -112,7 +112,7 @@ export function TrainingForm({ onSaved, onDateChange, selectedDate, initialValue
       calendarEventId: eventKey ? selectedEvent?.event.id || initialValues?.calendarEventId : undefined,
       calendarEventDate: eventKey ? selectedEvent?.date || initialValues?.calendarEventDate : undefined,
       createdAt: initialValues?.createdAt || new Date().toISOString(),
-      bodyAreas: getTrainingBodyAreas(sessionType, bodyAreas),
+      bodyAreas: TRAINING_BODY_AREAS_ENABLED ? getTrainingBodyAreas(sessionType, bodyAreas) : undefined,
       sessionType, duration: durationNum, distance: distanceNum, intensity, sprinting,
       performance: performanceEnabled ? performance : undefined,
       painActive, painLevel, painNotes: painActive ? painNotes : undefined, isInjury, notes,
@@ -169,7 +169,7 @@ export function TrainingForm({ onSaved, onDateChange, selectedDate, initialValue
           {performanceEnabled ? <Rating label="How was your performance?" value={performance} onChange={setPerformance} color="#ff4d78" numbered lowLabel="Poor" highLabel="Excellent" />
             : <div className="log-performance-off"><h2>How was your performance?</h2><p>No performance rating recorded</p></div>}
         </section>
-        {isConditioningSessionType(sessionType) && <section className="log-card log-body-area-card" aria-label="Trained body areas"><BodyAreaSelector value={bodyAreas} onChange={setBodyAreas} /></section>}
+        {TRAINING_BODY_AREAS_ENABLED && isConditioningSessionType(sessionType) && <section className="log-card log-body-area-card" aria-label="Trained body areas"><BodyAreaSelector value={bodyAreas} onChange={setBodyAreas} /></section>}
         <section className="log-card log-sprinting-card">
           <h2>Sprinting</h2>
           <div className="log-sprinting-options" role="group" aria-label="Sprinting">

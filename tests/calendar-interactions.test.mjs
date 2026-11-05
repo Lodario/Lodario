@@ -8,7 +8,20 @@ import React from 'react';
 import { format, subDays } from 'date-fns';
 import ts from 'typescript';
 
-test('integrated event selection saves canonical dates and body areas, and clears hidden areas for football sessions', async t => {
+test('body-area controls stay hidden and no selections are submitted for conditioning types', async () => {
+  for (const sessionType of ['Cardio', 'Gym', 'HIIT', 'InjuryPrevention']) {
+    let saved;
+    const h = harness({ ...defaultData, wellnessLogs: {}, saveTrainingLog: async log => { saved = log; } });
+    const { TrainingForm } = h.load('components/TrainingForm.tsx');
+    const tree = h.render(TrainingForm, { selectedDate: '2026-11-05', initialValues: { sessionType, duration: 60, bodyAreas: ['core'] }, onSaved() {} });
+    assert.equal(elements(tree, node => node.type?.name === 'BodyAreaSelector').length, 0);
+    await tree.props.onSubmit({ preventDefault() {} });
+    assert.equal(saved.sessionType, sessionType);
+    assert.equal(saved.bodyAreas, undefined);
+  }
+});
+
+test('saved body-area feature can be explicitly enabled with event selection and clears hidden areas for football sessions', async t => {
   const originalWindow = globalThis.window;
   globalThis.window = { setInterval: () => 0, clearInterval() {} };
   t.after(() => { if (originalWindow === undefined) delete globalThis.window; else globalThis.window = originalWindow; });
@@ -21,6 +34,7 @@ test('integrated event selection saves canonical dates and body areas, and clear
     { ...event, id: 'integrated-gym', eventTypeId: 'gym', title: 'Integrated strength',
       start: format(start, "yyyy-MM-dd'T'HH:mm"), end: format(end, "yyyy-MM-dd'T'HH:mm") },
   ], saveTrainingLog: async log => { saved = log; } });
+  h.load('lib/session-types.ts').TRAINING_BODY_AREAS_ENABLED = true;
   const { TrainingForm } = h.load('components/TrainingForm.tsx');
   const props = { selectedDate: format(now, 'yyyy-MM-dd'), onSaved() {} };
   const render = () => h.render(TrainingForm, props);

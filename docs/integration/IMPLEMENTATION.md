@@ -1,5 +1,11 @@
 # Combined feature worktree
 
+## Current scope update
+
+Body-area selection is saved but disabled through `TRAINING_BODY_AREAS_ENABLED = false`. Upper body/Core/Lower body controls are hidden, training saves omit the body-area field, and coach queries do not request the missing column. The body-area migration is not required for the current preview. Historical saved values and dormant code are retained.
+
+The acceptance checklist is shortened to 18 items covering onboarding, sign-in/sign-up routes, the player app and the coach app; website QA is excluded. This update passed 36 focused regression tests and TypeScript validation.
+
 Created from local `main` at `e941eed`, on branch `codex/all-features-integration`. This worktree is for review and testing; no app code or database migration has been deployed to production.
 
 ## Included changes
@@ -36,7 +42,7 @@ Read-only hosted check: [service-check.json](service-check.json).
 
 - Email provider and required confirmation are enabled. The six-digit verification implementation that the user already tested is retained. The public settings API does not expose the live email template/code-length settings. No signup, email send, production data write or template change was performed for this verification.
 - Hosted `calendar_event_id` and `calendar_event_date` are available. The earlier `calendar_occurrence_date` field is absent.
-- Hosted `body_areas` is absent. It requires `20261016150000_training_body_areas.sql` before tag persistence can be tested using that backend.
+- Hosted `body_areas` is absent. The saved feature is now disabled, so this is not a prerequisite for testing the app. Its migration is only needed if the feature is re-enabled later.
 - Include `20261105120000_unify_training_calendar_links.sql` in the eventual release. It handles either preview schema and adds canonical occurrence uniqueness without deleting historical logs. The existing `20261029120000_training_calendar_occurrence.sql` is retained for migration-history compatibility.
 - Check the hosted migration history before deployment; do not blindly replay the entire migration directory. Back up and validate against the target database, including any existing duplicate event links, before applying pending migrations.
 
@@ -52,6 +58,6 @@ All migrations were applied to a new local PostgreSQL cluster on loopback port 5
 - `npm run integration:services` repeats only the read-only public configuration/schema checks.
 - On a disk-constrained machine, set `LODARIO_DISABLE_BUILD_CACHE=1` when running `npm run build`; the optional setting disables persistent webpack cache without changing product behaviour.
 
-The local preview points at the existing configured backend. User-initiated saves therefore affect that account's real records. Body-area persistence remains a known deployment prerequisite; its migration has been tested locally and is not applied to the hosted project by this worktree.
+The local preview points at the existing configured backend. User-initiated saves therefore affect that account's real records. Body-area selection is disabled and no longer requires a hosted database change. Its dormant migration has been tested locally and has not been applied to the hosted project by this worktree.
 
 Use [TEST-CHECKLIST.md](TEST-CHECKLIST.md) for acceptance testing.

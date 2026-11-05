@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { calculatePlayerReadinessForDate } from '@/lib/readiness';
 import { generateRecommendation, type RecommendationResult } from '@/lib/recommendations';
 import { analyzeTrainingLoad, calculateSessionLoad } from '@/lib/training-load';
-import { getSessionLabel, getTrainingBodyAreas } from '@/lib/session-types';
+import { getSessionLabel, getTrainingBodyAreas, TRAINING_BODY_AREAS_ENABLED } from '@/lib/session-types';
 import {
   describePainSignal,
   formatReportedAgo,
@@ -1059,15 +1059,16 @@ export async function loadRealTeamPlayerDatasets(teamId: string): Promise<{ data
   const playerIds = playerRows.map((row) => row.user_id);
 
   const attendanceStartDate = format(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd');
+  const trainingQuery = TRAINING_BODY_AREAS_ENABLED
+    ? supabase.from('training_logs').select('id, user_id, date, created_at, duration, intensity, session_type, sprinting, performance, body_areas, pain_active, pain_level, is_injury, notes, pain_notes')
+    : supabase.from('training_logs').select('id, user_id, date, created_at, duration, intensity, session_type, sprinting, performance, pain_active, pain_level, is_injury, notes, pain_notes');
   const [wellnessResult, trainingResult, calendarResult, eventTypeActivityResult, injuriesResult, attendanceResult] = await Promise.all([
     supabase
       .from('wellness_logs')
       .select('user_id, date, created_at, energy, fatigue, stress, sleep_quality, sleep_duration, sleep_time, wake_time, notes, pain_notes, pain_active, pain_level, is_injury')
       .in('user_id', playerIds)
       .order('date', { ascending: true }),
-    supabase
-      .from('training_logs')
-      .select('id, user_id, date, created_at, duration, intensity, session_type, sprinting, performance, body_areas, pain_active, pain_level, is_injury, notes, pain_notes')
+    trainingQuery
       .in('user_id', playerIds)
       .order('date', { ascending: true }),
     loadCalendarRowsForPlayers(playerIds),
