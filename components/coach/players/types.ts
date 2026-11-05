@@ -13,7 +13,6 @@ export interface PlayerCalendarRecurrenceConfig {
 export interface PlayerCalendarEventOverride {
   title?: string;
   description?: string;
-  eventTypeId?: string;
   start?: string;
   end?: string;
   anticipatedIntensity?: PlayerCalendarIntensity;
@@ -51,6 +50,7 @@ export interface PlayerCalendarEvent {
   type: PlayerSessionType;
   kind?: 'event' | 'task';
   description?: string;
+  isActivity?: boolean;
   assignmentScope?: PlayerCalendarAssignmentScope;
   coachManaged?: boolean;
   visibleInCoachPlayerCalendar?: boolean;

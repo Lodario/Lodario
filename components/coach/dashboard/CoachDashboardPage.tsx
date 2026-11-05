@@ -1,5 +1,7 @@
 'use client';
 
+import { useData } from '@/lib/DataContext';
+import { getCoachEventTypeColors } from '@/lib/coach/calendarAppearance';
 import Link from 'next/link';
 import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
 import { format, parseISO } from 'date-fns';
@@ -59,7 +61,7 @@ interface DashboardAlert {
 
 const stableStatusBadge: TeamStatusBadge = {
   label: 'No Data',
-  className: 'border-[rgba(255,255,255,0.22)] bg-[rgba(255,255,255,0.08)] text-gray-200',
+  className: 'border-[rgba(var(--design-neutral-rgb,255,255,255),0.22)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] text-gray-200',
 };
 
 const liveStatusBadge: TeamStatusBadge = {
@@ -85,6 +87,8 @@ function stringArraysMatch(first: string[], second: string[]): boolean {
 }
 
 export function CoachDashboardPage() {
+  const { customEventTypes } = useData();
+  const eventTypeColors = useMemo(() => getCoachEventTypeColors(customEventTypes), [customEventTypes]);
   const { teams, selectedTeam, selectedTeamId, setSelectedTeamId } = useCoachTeam();
   const [floatingAttendance, setFloatingAttendance] = useState<{
     target: AttendanceEventTarget;
@@ -262,7 +266,7 @@ export function CoachDashboardPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="coach-dashboard mx-auto w-full max-w-7xl space-y-6">
       <header className="glass-card p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
@@ -271,10 +275,10 @@ export function CoachDashboardPage() {
             {playerCountError ? <p className="mt-2 text-xs text-[var(--status-red)]">Unable to load player totals: {playerCountError}</p> : null}
             {calendarItemsError ? <p className="mt-2 text-xs text-[var(--status-red)]">Unable to load team calendar: {calendarItemsError}</p> : null}
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2.5 py-1 font-medium text-gray-300">
+              <span className="rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2.5 py-1 font-medium text-gray-300">
                 {todaySummary.totalTeams} teams
               </span>
-              <span className="rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2.5 py-1 font-medium text-gray-300">
+              <span className="rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2.5 py-1 font-medium text-gray-300">
                 {todaySummary.hasUnknownPlayerCounts ? 'Player totals unavailable' : `${todaySummary.totalPlayers} players`}
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium text-gray-300">
@@ -289,7 +293,7 @@ export function CoachDashboardPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.04)] px-4 py-3 text-right">
+          <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-4 py-3 text-right">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">Today</p>
             <p className="mt-1 text-sm font-semibold text-white">{format(new Date(), 'EEEE, MMM d')}</p>
           </div>
@@ -318,10 +322,11 @@ export function CoachDashboardPage() {
             {teamCards.map((team) => (
               <article
                 key={team.id}
-                className={`glass-card p-4 transition-colors ${
+                data-selected={team.id === selectedTeamId}
+                className={`dashboard-team-card glass-card p-4 transition-colors ${
                   team.id === selectedTeamId
                     ? 'border-[rgba(var(--accent-primary-rgb),0.42)] bg-[rgba(var(--accent-primary-rgb),0.08)]'
-                    : 'hover:border-[rgba(255,255,255,0.2)] hover:bg-[rgba(var(--surface-elevated-rgb),0.92)]'
+                    : 'hover:border-[rgba(var(--design-neutral-rgb,255,255,255),0.2)] hover:bg-[rgba(var(--surface-elevated-rgb),0.92)]'
                 }`}
               >
                 <div className="mb-3 flex items-start justify-between gap-2">
@@ -359,7 +364,7 @@ export function CoachDashboardPage() {
                   <button
                     type="button"
                     onClick={() => setSelectedTeamId(team.id)}
-                    className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+                    className="dashboard-team-select rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.1)]"
                   >
                     {team.id === selectedTeamId ? 'Selected' : 'Select Team'}
                   </button>
@@ -394,7 +399,7 @@ export function CoachDashboardPage() {
           </div>
 
           {upcomingActivities.length === 0 ? (
-            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3 text-sm text-gray-300">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3 text-sm text-gray-300">
               No upcoming activities.
             </div>
           ) : (
@@ -402,7 +407,7 @@ export function CoachDashboardPage() {
               {upcomingActivities.map((activity) => (
                 <article
                   key={activity.id}
-                  className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3"
+                  className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3"
                 >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
@@ -444,7 +449,7 @@ export function CoachDashboardPage() {
           </div>
           {injuryAlertsError ? <p className="mb-2 text-xs text-[var(--status-red)]">Unable to load injury alerts: {injuryAlertsError}</p> : null}
           {visibleRecentAlerts.length === 0 ? (
-            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3 text-sm text-gray-300">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3 text-sm text-gray-300">
               No recent alerts.
             </div>
           ) : (
@@ -452,13 +457,13 @@ export function CoachDashboardPage() {
               {visibleRecentAlerts.map((alert) => (
                 <article
                   key={alert.id}
-                  className="relative rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3 pr-10"
+                  className="dashboard-alert-item relative rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3 pr-10"
                 >
                   <button
                     type="button"
                     aria-label="Dismiss alert"
                     onClick={(event) => handleDismissAlert(alert.id, event)}
-                    className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-[rgba(255,255,255,0.08)] hover:text-white focus:outline-none focus:ring-2 focus:ring-[rgba(var(--accent-secondary-rgb),0.45)]"
+                    className="absolute right-2 top-2 inline-flex h-7 w-7 items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white focus:outline-none focus:ring-2 focus:ring-[rgba(var(--accent-secondary-rgb),0.45)]"
                   >
                     <X size={14} />
                   </button>
@@ -470,7 +475,7 @@ export function CoachDashboardPage() {
                         {alert.metaItems.map((item) => (
                           <span
                             key={item}
-                            className={`rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.04)] px-2 py-0.5 text-[10px] font-semibold ${alert.toneClass}`}
+                            className={`rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2 py-0.5 text-[10px] font-semibold ${alert.toneClass}`}
                           >
                             {item}
                           </span>
@@ -500,6 +505,7 @@ export function CoachDashboardPage() {
         </div>
 
         <TeamCalendar
+          eventTypeColors={eventTypeColors}
           items={allTeamsCalendarItems}
           className="min-h-[560px] xl:h-[760px]"
           onSelectItem={handleCalendarItemSelect}

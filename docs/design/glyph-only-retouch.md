@@ -1,0 +1,15 @@
+# Glyph-only shirt retouch
+
+Mode: built-in imagegen, editing close-ups of the existing photographs. The generated retouches were placed back into the original crops, with feathering confined to the crop boundaries. No logo was drawn procedurally. Lossless WebP preserves all decoded pixels outside each retouched crop; a raw pixel comparison verified zero changes outside those regions.
+
+Daylight crop: left 1300, top 225, width 75, height 70. Evening crop: left 870, top 410, width 65, height 60. Final assets retain their original dimensions. Close-up visual inspection confirmed flat monochrome glyphs directly on fabric without a surrounding tile or patch. Pre-retouch copies are retained in the ignored `.cache/photo-backups-before-glyph-fix/` directory.
+
+Only the photos, image-cache versions, and image quality settings changed. Layout, text, transitions, and app previews remain unchanged.
+
+## Daylight edit prompt
+
+Use case: precise-object-edit. This is a close-up of a black L-and-upward-arrow mark on a grey/off-white football shirt. Correct the close-up only. Remove the WHITE/LIGHT GREY keyline halo currently surrounding the black strokes. Completely eliminate all pale edging, glow, embossing, bevel and shadow, including the light rectangle at the bottom of the L. Keep the L and rising arrow as simple flat solid BLACK ink printed directly into the same grey shirt fabric. The fabric must continue right to the black edge, with its original continuous colour gradient, weave and folds also visible through the open negative space between the L and arrow. Absolutely no outline in a second colour. The black strokes should meet fabric-toned pixels, not lighter-than-fabric pixels. No square, badge, rectangle, backing, patch, frame, sticker, enclosing line, added wordmark or extra logo. Preserve the existing position, scale, orientation and L-and-arrow identity. Preserve the original shirt-colour gradients and folds everywhere outside the tiny glyph and its unwanted halo. Return the corrected close-up with precisely the same 75:70 framing and full-crop composition.
+
+## Evening edit prompt
+
+Use case: precise-object-edit. Correct this close-up of a white Lodario L-and-rising-arrow mark on black shirt fabric. Keep only the WHITE L and WHITE arrow as thin flat matte ink directly on the real shirt. Remove all dark outlined borders, bevelled grey edges, shadows, raised/embossed effects, opaque backing or tonal rectangle around the strokes. Natural uninterrupted black shirt texture, shading and folds must meet the white pigment directly and continue through every open negative space between the L and arrow. Absolutely no square, rectangle, rounded tile, badge, patch, shield, sticker, border, enclosing line, background fill, wordmark, halo or glow. Keep the same small glyph silhouette, position, scale and direction. Preserve the original black fabric gradients and folds outside the mark, including the original close-up framing with a 65:60 aspect ratio. Do not add any extra glyph or brand. Return the corrected close-up only.

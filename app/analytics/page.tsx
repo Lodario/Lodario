@@ -5,6 +5,7 @@ import { ReadinessChart, LoadChart, FatigueEnergyChart } from '@/components/Char
 import { AnalyticsHistorySelect } from '@/components/coach/analytics/AnalyticsHistorySelect';
 import { useAnalyticsHistoryRange } from '@/lib/useAnalyticsHistoryRange';
 import { useData } from '@/lib/DataContext';
+import { PlayerAccountButton } from '@/components/PlayerAccountButton';
 import { differenceInCalendarDays, parseISO } from 'date-fns';
 
 export default function AnalyticsPage() {
@@ -17,8 +18,9 @@ export default function AnalyticsPage() {
 
   return (
     <div className="px-4 py-8 max-w-md mx-auto h-full flex flex-col pb-20">
-      <header className="mb-6 pl-1 flex justify-between items-center">
+      <header className="player-page-header mb-6 pl-1">
         <h1 className="text-3xl font-bold text-white tracking-tight">Analytics</h1>
+        <PlayerAccountButton />
       </header>
 
       {/* Time Range Switcher */}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { getCountryOptions } from '@/lib/countries';
 
 export function CountryResidenceSelector({
@@ -34,7 +34,6 @@ export function CountryResidenceSelector({
         Used privately to determine the age and Guardian requirements that apply to your account.
       </p>
       <div className="relative mt-2">
-        <Search className="pointer-events-none absolute left-3 top-3.5 text-gray-500" size={17} />
         <input
           id={`${listId}-input`}
           role="combobox"
@@ -57,7 +56,7 @@ export function CountryResidenceSelector({
             if (event.key === 'Escape') setOpen(false);
           }}
           placeholder="Search countries"
-          className="w-full rounded-xl border border-white/10 bg-black/30 py-3 pl-10 pr-3 text-white"
+          className="w-full rounded-xl border border-white/10 bg-black/30 p-3 text-white"
         />
         {open ? (
           <ul

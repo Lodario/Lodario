@@ -16,12 +16,12 @@ export function CalendarEventCard({ item }: CalendarEventCardProps) {
   const color = getItemColor(item);
   const statusBadgeClass =
     item.status === 'completed'
-      ? 'border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.08)] text-gray-300'
+      ? 'border-[rgba(var(--design-neutral-rgb,255,255,255),0.2)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] text-gray-300'
       : 'border-[rgba(var(--accent-primary-rgb),0.3)] bg-[rgba(var(--accent-primary-rgb),0.1)] text-[var(--accent-primary)]';
 
   return (
     <article
-      className={`rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] p-3 ${
+      className={`rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] p-3 ${
         item.status === 'completed' ? 'opacity-80' : ''
       }`}
     >

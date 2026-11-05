@@ -16,7 +16,7 @@ export function SignupConsentNotice({ marketingEmails, onMarketingChange, disabl
       <label htmlFor="auth-marketing-emails" className="flex cursor-pointer items-start gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
         <input id="auth-marketing-emails" type="checkbox" checked={marketingEmails} disabled={disabled}
           onChange={(event) => onMarketingChange(event.target.checked)}
-          className="mt-1 h-4 w-4 shrink-0 accent-[var(--accent-primary)]" />
+          className="lodario-checkbox mt-1 h-4 w-4 shrink-0" />
         <span className="text-xs leading-5 text-gray-300">
           <span className="mb-1 block font-semibold text-white">Marketing emails <span className="font-normal text-gray-500">(optional)</span></span>
           {MARKETING_EMAIL_CONSENT_TEXT}

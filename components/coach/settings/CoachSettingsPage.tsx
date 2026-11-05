@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useCoachTheme } from '@/components/coach/CoachThemeProvider';
 import { AlertTriangle, Bell, Eye, Lock, Settings2, Shield, Users } from 'lucide-react';
 import { useCoachTeam } from '@/lib/coach/selectedTeam';
 import { useAuth } from '@/lib/AuthContext';
@@ -18,7 +19,7 @@ interface ToggleRowProps {
 
 function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
   return (
-    <label className="flex items-start justify-between gap-3 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3">
+    <label className="flex items-start justify-between gap-3 rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3">
       <span className="min-w-0">
         <span className="block text-sm font-medium text-white">{label}</span>
         <span className="mt-0.5 block text-xs text-gray-400">{description}</span>
@@ -31,7 +32,7 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
         className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors ${
           checked
             ? 'border-[rgba(var(--accent-primary-rgb),0.5)] bg-[rgba(var(--accent-primary-rgb),0.28)]'
-            : 'border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.06)]'
+            : 'border-[rgba(var(--design-neutral-rgb,255,255,255),0.2)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)]'
         }`}
       >
         <span
@@ -43,6 +44,7 @@ function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
 }
 
 export function CoachSettingsPage() {
+  const { theme, setTheme } = useCoachTheme();
   const { teams, selectedTeamId, setSelectedTeamId } = useCoachTeam();
   const { user, updatePassword } = useAuth();
 
@@ -108,6 +110,21 @@ export function CoachSettingsPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
+      <div>
+        <div role="group" aria-label="Colour mode" className="inline-flex rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1">
+          {(['light', 'dark'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={theme === mode}
+              onClick={() => setTheme(mode)}
+              className={['rounded-full px-3 py-1.5 text-xs font-semibold transition-colors', theme === mode ? 'bg-[var(--card-bg)] text-white' : 'text-gray-400 hover:text-white'].join(' ')}
+            >
+              {mode === 'light' ? 'Light' : 'Dark'}
+            </button>
+          ))}
+        </div>
+      </div>
       <header>
         <h1 className="text-2xl font-bold tracking-tight text-white">Settings</h1>
 
@@ -115,7 +132,7 @@ export function CoachSettingsPage() {
 
       <section className="glass-card p-5">
         <div className="mb-4 flex items-center gap-2">
-          <span className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.06)] p-1.5 text-gray-200">
+          <span className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] p-1.5 text-gray-200">
             <Settings2 size={15} />
           </span>
           <div>
@@ -127,25 +144,25 @@ export function CoachSettingsPage() {
         <div className="grid gap-3 sm:grid-cols-2">
           <div>
             <p className="mb-1.5 text-[11px] uppercase tracking-wide text-gray-400">Display Name</p>
-            <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5 text-sm text-white">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5 text-sm text-white">
               {displayName}
             </div>
           </div>
           <div>
             <p className="mb-1.5 text-[11px] uppercase tracking-wide text-gray-400">Email</p>
-            <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5 text-sm text-white">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5 text-sm text-white">
               {accountEmail}
             </div>
           </div>
           <div>
             <p className="mb-1.5 text-[11px] uppercase tracking-wide text-gray-400">Language</p>
-            <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5 text-sm text-white">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5 text-sm text-white">
               {browserLanguage}
             </div>
           </div>
           <div>
             <p className="mb-1.5 text-[11px] uppercase tracking-wide text-gray-400">Timezone</p>
-            <div className="rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5 text-sm text-white">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5 text-sm text-white">
               {browserTimezone}
             </div>
           </div>
@@ -219,13 +236,13 @@ export function CoachSettingsPage() {
               </>
             ) : null}
 
-            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3">
               <p className="text-sm font-medium text-white">Default Team</p>
               <p className="mt-0.5 text-xs text-gray-400">Used when entering team-specific pages.</p>
               <select
                 value={selectedTeamId}
                 onChange={(event) => setSelectedTeamId(event.target.value)}
-                className="mt-3 w-full appearance-none rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm font-medium text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+                className="mt-3 w-full appearance-none rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm font-medium text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
               >
                 {teams.map((team) => (
                   <option key={team.id} value={team.id} className="bg-[var(--background)] text-white">
@@ -244,20 +261,9 @@ export function CoachSettingsPage() {
               <Eye size={16} className="text-[var(--accent-secondary)]" />
               <h2 className="text-sm font-semibold text-white">Appearance and Display</h2>
             </div>
-
             <div className="space-y-2.5">
-              <ToggleRow
-                label="Compact Cards"
-                description="Reduce card spacing to display more data."
-                checked={compactCardsEnabled}
-                onChange={setCompactCardsEnabled}
-              />
-              <ToggleRow
-                label="Reduced Motion"
-                description="Minimize transition animations for comfort."
-                checked={reducedMotionEnabled}
-                onChange={setReducedMotionEnabled}
-              />
+              <ToggleRow label="Compact Cards" description="Reduce card spacing to display more data." checked={compactCardsEnabled} onChange={setCompactCardsEnabled} />
+              <ToggleRow label="Reduced Motion" description="Minimize transition animations for comfort." checked={reducedMotionEnabled} onChange={setReducedMotionEnabled} />
             </div>
           </section>
         ) : null}
@@ -286,7 +292,7 @@ export function CoachSettingsPage() {
               </>
             ) : null}
 
-            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3">
               <p className="text-sm font-medium text-white">Session Security</p>
               <p className="mt-0.5 text-xs text-gray-400">Update your account password.</p>
               <div className="mt-3 grid gap-2">
@@ -297,7 +303,7 @@ export function CoachSettingsPage() {
                   value={newPassword}
                   onChange={(event) => setNewPassword(event.target.value)}
                   placeholder="New password"
-                  className="w-full rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+                  className="w-full rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
                 />
                 <label htmlFor="coach-confirm-password" className="sr-only">Confirm new password</label>
                 <input
@@ -306,13 +312,13 @@ export function CoachSettingsPage() {
                   value={confirmPassword}
                   onChange={(event) => setConfirmPassword(event.target.value)}
                   placeholder="Confirm new password"
-                  className="w-full rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+                  className="w-full rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
                 />
                 <button
                   type="button"
                   onClick={handleUpdatePassword}
                   disabled={isUpdatingPassword}
-                  className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[rgba(255,255,255,0.1)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {isUpdatingPassword ? 'Updating...' : 'Update Password'}
                 </button>
@@ -344,7 +350,7 @@ export function CoachSettingsPage() {
               </button>
               <button
                 type="button"
-                className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+                className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-3 py-2 text-sm font-semibold text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.1)]"
               >
                 Log Out All Devices (Coming Soon)
               </button>

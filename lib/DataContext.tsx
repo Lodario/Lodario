@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { StorageService } from './storage';
 import { useAuth } from './AuthContext';
 import { UserProfile, WellnessLog, TrainingLog, CalendarEvent, CalendarEventColorOverride, CustomEventType, InjuryRecord } from './types';
@@ -17,6 +17,7 @@ interface DataContextType {
   injuries: InjuryRecord[];
   
   saveProfile: (profile: UserProfile) => void;
+  saveProfileAsync: (profile: UserProfile) => Promise<void>;
   saveWellnessLog: (log: WellnessLog) => Promise<void>;
   saveTrainingLog: (log: TrainingLog) => Promise<void>;
   deleteTrainingLog: (logId: string) => void;
@@ -38,6 +39,7 @@ const defaultContext: DataContextType = {
   customEventTypes: [],
   injuries: [],
   saveProfile: () => {},
+  saveProfileAsync: async () => {},
   saveWellnessLog: async () => {},
   saveTrainingLog: async () => {},
   deleteTrainingLog: () => {},
@@ -57,8 +59,11 @@ export const useData = () => useContext(DataContext);
 export const DataProvider = ({ children }: { children: ReactNode }) => {
   const { user } = useAuth();
   const userId = user?.id;
+  const activeUserId = useRef(userId);
+  activeUserId.current = userId;
+  const profileWrites = useRef<Promise<void>>(Promise.resolve());
 
-  const [data, setData] = useState<Omit<DataContextType, 'saveProfile' | 'saveWellnessLog' | 'saveTrainingLog' | 'deleteTrainingLog' | 'saveCalendarEvent' | 'deleteCalendarEvent' | 'saveCalendarEventColorOverride' | 'saveCustomEventType' | 'deleteCustomEventType' | 'saveInjury'>>({
+  const [data, setData] = useState<Omit<DataContextType, 'saveProfile' | 'saveProfileAsync' | 'saveWellnessLog' | 'saveTrainingLog' | 'deleteTrainingLog' | 'saveCalendarEvent' | 'deleteCalendarEvent' | 'saveCalendarEventColorOverride' | 'saveCustomEventType' | 'deleteCustomEventType' | 'saveInjury'>>({
     profile: null,
     wellnessLogs: {},
     trainingLogs: [],
@@ -123,9 +128,23 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
   }, [userId]);
 
   const saveProfile = useCallback((profile: UserProfile) => {
-    StorageService.saveProfile(profile);
+    if (!userId) return;
+    const write = profileWrites.current.catch(() => {}).then(() =>
+      StorageService.saveProfile(profile, { expectedUserId: userId }));
+    profileWrites.current = write;
+    void write.catch(() => { console.error('[storage] Profile save failed.'); });
     setData((prev) => ({ ...prev, profile }));
-  }, []);
+  }, [userId]);
+
+  const saveProfileAsync = useCallback(async (profile: UserProfile) => {
+    if (!userId) throw new Error('Please sign in again to save your profile.');
+    if (activeUserId.current === userId) setData(prev => ({ ...prev, profile }));
+    // Keep the queue in the provider so closing and reopening the form cannot race writes.
+    const write = profileWrites.current.catch(() => {}).then(() =>
+      StorageService.saveProfile(profile, { throwOnError: true, expectedUserId: userId }));
+    profileWrites.current = write;
+    await write;
+  }, [userId]);
 
   const saveWellnessLog = useCallback(async (log: WellnessLog) => {
     await StorageService.saveWellnessLog(log);
@@ -228,6 +247,7 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
       value={{
         ...data,
         saveProfile,
+        saveProfileAsync,
         saveWellnessLog,
         saveTrainingLog,
         deleteTrainingLog,

@@ -1,11 +1,13 @@
 // Resets only lodario_country_test on the fixed loopback test server. Never points at production.
 import fs from 'node:fs';
 import { Client } from 'pg';
-const connection={host:'127.0.0.1',port:55432,user:'postgres'};
+const testDatabase=process.env.LODARIO_TEST_DATABASE || 'lodario_country_test';
+if(!/^lodario_(?:country|integration)_test$/.test(testDatabase))throw new Error('Only the isolated test databases are allowed');
+const connection={host:'127.0.0.1',port:Number(process.env.LODARIO_TEST_PG_PORT || 55432),user:'postgres'};
 const admin=new Client({...connection,database:'postgres'}); await admin.connect();
 for(const name of ['anon','authenticated','service_role']) { if(!(await admin.query('SELECT 1 FROM pg_roles WHERE rolname=$1',[name])).rowCount) await admin.query(`CREATE ROLE ${name} NOLOGIN ${name==='service_role'?'BYPASSRLS':''}`); }
-if(!(await admin.query("SELECT 1 FROM pg_database WHERE datname='lodario_country_test'")).rowCount) await admin.query('CREATE DATABASE lodario_country_test');
-await admin.end(); const db=new Client({...connection,database:'lodario_country_test'}); await db.connect();
+if(!(await admin.query(`SELECT 1 FROM pg_database WHERE datname='${testDatabase}'`)).rowCount) await admin.query(`CREATE DATABASE ${testDatabase}`);
+await admin.end(); const db=new Client({...connection,database:testDatabase}); await db.connect();
 await db.query(`DROP SCHEMA IF EXISTS public CASCADE; DROP SCHEMA IF EXISTS auth CASCADE; DROP SCHEMA IF EXISTS extensions CASCADE;
 CREATE SCHEMA public; CREATE SCHEMA auth; CREATE SCHEMA extensions;
 GRANT USAGE ON SCHEMA public,auth,extensions TO anon,authenticated,service_role;

@@ -324,7 +324,7 @@ export function EventModal({ onClose, selectedDate, existingEvent, isRecurringIn
 
   if (isDetailMode && existingEvent) {
     return (
-      <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in touch-none p-4">
+      <div role="dialog" aria-modal="true" aria-label="Calendar event" data-player-navigation-blocked className="system-safe-overlay fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in touch-none p-4">
         <div className="bg-[var(--background)] w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-[rgba(255,255,255,0.1)] animate-slide-up pb-safe">
           <div className="border-b border-[rgba(255,255,255,0.1)] p-4 flex justify-between items-center bg-[var(--card-bg)]">
             <h2 className="text-lg font-bold text-white">Event Details</h2>
@@ -427,7 +427,7 @@ export function EventModal({ onClose, selectedDate, existingEvent, isRecurringIn
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in touch-none p-4">
+    <div role="dialog" aria-modal="true" aria-label="Calendar event" data-player-navigation-blocked className="system-safe-overlay fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in touch-none p-4">
       <div className="bg-[var(--background)] w-full max-w-md rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden border border-[rgba(255,255,255,0.1)] animate-slide-up pb-safe">
         
         {/* Header */}

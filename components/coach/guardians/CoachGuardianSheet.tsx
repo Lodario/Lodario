@@ -209,7 +209,7 @@ export function CoachGuardianSheet({ teamId, loadingTeam = false }: { teamId: st
           </div>
         </div>
         {loadError && <p role="alert" className="rounded-xl border border-rose-300/20 bg-rose-300/10 px-4 py-3 text-sm text-rose-200">{loadError} {rows.length > 0 ? 'Previously loaded information may be out of date.' : ''} Use Refresh to try again.</p>}
-        <section aria-label="Guardian connections" aria-busy={loading} className="overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.1)] bg-[rgba(11,13,13,0.72)] shadow-[0_24px_70px_rgba(0,0,0,0.24)]">
+        <section aria-label="Guardian connections" aria-busy={loading} className="overflow-hidden rounded-2xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[var(--design-sheet-bg,rgba(11,13,13,0.72))] shadow-[0_24px_70px_rgba(0,0,0,0.24)]">
           <div className="quiet-scroll overflow-x-auto">
             <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
               <thead><tr className="border-b border-white/[0.08] text-xs font-medium text-gray-300">

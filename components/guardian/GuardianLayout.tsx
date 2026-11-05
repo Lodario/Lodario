@@ -17,7 +17,7 @@ export function GuardianLayout({ children }: { children: React.ReactNode }) {
   }
   return (
     <GuardianProvider>
-      <div className="min-h-screen bg-[var(--background)] text-white">
+      <div className="guardian-app-shell min-h-screen bg-[var(--background)] text-white">
         <OfflineBanner />
         <GuardianSidebar />
         <GuardianMobileNav open={open} onClose={() => setOpen(false)} />

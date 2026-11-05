@@ -8,6 +8,7 @@ import {
 } from '@/lib/env/server';
 import { deliverFeedbackEmail } from '@/lib/email/feedback-delivery.mjs';
 import { createRequestId, safeServerError } from '@/lib/server/request';
+import { isSameOrigin } from '@/lib/server/request-origin';
 
 export const runtime = 'nodejs';
 
@@ -66,11 +67,6 @@ function buildDeletionRequestText(params: {
     'Message / feedback:',
     params.message || 'Not provided',
   ].join('\n');
-}
-
-function isSameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get('origin');
-  return !origin || origin === new URL(request.url).origin;
 }
 
 function isRateLimited(userId: string): boolean {

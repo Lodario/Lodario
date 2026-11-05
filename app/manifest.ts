@@ -6,11 +6,11 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: 'Lodario',
     description: 'Football training, wellness, readiness, calendar, and team tools for players, coaches, and Guardians.',
     id: '/',
-    start_url: '/',
+    start_url: '/app',
     scope: '/',
     display: 'standalone',
-    background_color: '#0d0d0c',
-    theme_color: '#0d0d0c',
+    background_color: '#000000',
+    theme_color: '#000000',
     orientation: 'portrait',
     icons: [
       {

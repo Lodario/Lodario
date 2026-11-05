@@ -1,3 +1,4 @@
+import { coachTextColor } from '@/lib/coach/theme';
 import {
   Bar,
   BarChart,
@@ -36,7 +37,7 @@ export function PlayerComparisonChart({ graphNumber, metric, players }: PlayerCo
     <article className="glass-card relative h-72 p-4 sm:p-5">
       <div className="mb-3 flex items-start justify-between gap-3">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-300">{metric.label} Comparison</h3>
-        <span className="rounded-md border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.06)] px-2 py-0.5 text-xs font-bold text-white">
+        <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.15)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] px-2 py-0.5 text-xs font-bold text-white">
           {graphNumber}
         </span>
       </div>
@@ -44,34 +45,35 @@ export function PlayerComparisonChart({ graphNumber, metric, players }: PlayerCo
       <div className="h-[200px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={comparisonData} margin={{ top: 8, right: 8, left: -20, bottom: 2 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
-            <XAxis dataKey="label" stroke="gray" fontSize={10} tickLine={false} axisLine={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.06)" vertical={false} />
+            <XAxis dataKey="label" stroke="var(--design-chart-axis,gray)" fontSize={10} tickLine={false} axisLine={false} />
             <YAxis
-              stroke="gray"
+              stroke="var(--design-chart-axis,gray)"
               fontSize={10}
               tickLine={false}
               axisLine={false}
               domain={metric.domain ?? ['dataMin - 5', 'dataMax + 5']}
             />
             <Tooltip
+              itemStyle={{ color: coachTextColor(metric.color) }}
               formatter={(value) => {
                 const numericValue = typeof value === 'number' ? value : Number(value ?? 0);
                 return valueFormatter(numericValue, metric.key);
               }}
               contentStyle={{
                 backgroundColor: 'rgba(var(--surface-shell-rgb),0.96)',
-                border: '1px solid rgba(255,255,255,0.14)',
+                border: '1px solid rgba(var(--design-neutral-rgb,255,255,255),0.14)',
                 borderRadius: '10px',
               }}
             />
             <ReferenceLine
               y={teamAverage}
-              stroke="rgba(255,255,255,0.34)"
+              stroke="rgba(var(--design-neutral-rgb,255,255,255),0.34)"
               strokeDasharray="4 4"
               label={{
                 value: 'Team Avg',
                 position: 'insideTopRight',
-                fill: '#d1d5db',
+                fill: 'var(--design-chart-label,#d1d5db)',
                 fontSize: 10,
               }}
             />

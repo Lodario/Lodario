@@ -4,6 +4,7 @@ import { parseCoachCalendarMeta } from '@/lib/calendar/events';
 import { resolvePlayerDisplayName } from '@/lib/player-names';
 import { supabase } from '@/lib/supabase';
 import type { CalendarEvent } from '@/lib/types';
+import { publishPlayerAttendance } from './playerAttendanceUpdates';
 
 export type PlayerRsvpStatus = 'going' | 'not_going';
 export type CoachAttendanceStatus = 'did' | 'did_not';
@@ -298,28 +299,20 @@ export async function setPlayerEventRsvpStatus(params: {
   }
 
   const row = Array.isArray(data) ? data[0] : data;
-  if (!row || typeof row !== 'object') {
-    return {
-      attendance: {
-        rsvpStatus: null,
-        rsvpUpdatedAt: null,
-        attendanceStatus: null,
-        attendanceUpdatedAt: null,
-      },
-      error: null,
-    };
-  }
-
-  const normalizedRow = row as Record<string, unknown>;
-  return {
-    attendance: {
+  const normalizedRow = row && typeof row === 'object' ? row as Record<string, unknown> : null;
+  const attendance: PlayerEventAttendance = normalizedRow ? {
       rsvpStatus: normalizeRsvpStatus(normalizedRow.rsvp_status),
       rsvpUpdatedAt: normalizeNullableText(normalizedRow.rsvp_updated_at),
       attendanceStatus: normalizeAttendanceStatus(normalizedRow.attendance_status),
       attendanceUpdatedAt: normalizeNullableText(normalizedRow.attendance_updated_at),
-    },
-    error: null,
-  };
+    } : {
+      rsvpStatus,
+      rsvpUpdatedAt: new Date().toISOString(),
+      attendanceStatus: null,
+      attendanceUpdatedAt: null,
+    };
+  publishPlayerAttendance(target, attendance);
+  return { attendance, error: null };
 }
 
 export async function cleanupAttendanceForOccurrence(params: {

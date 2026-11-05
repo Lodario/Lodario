@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
-import { ChevronDown, Minus, Plus } from 'lucide-react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ChevronDown, Minus, Plus, ShieldAlert } from 'lucide-react';
 import { Rating } from './Rating';
 import { InjuryStatusToggle } from '@/components/InjuryStatusToggle';
 import { isAutomaticInjuryPainLevel } from '@/lib/injury-status';
+import type { PreviousPain } from '@/lib/previousPain';
 
 interface PainPanelProps {
   level: number;
@@ -13,21 +14,40 @@ interface PainPanelProps {
   onNotesChange: (value: string) => void;
   injury: boolean;
   onInjuryChange: (value: boolean) => void;
+  previousPain?: PreviousPain;
 }
 
-export function PainPanel({ level, onLevelChange, notes, onNotesChange, injury, onInjuryChange }: PainPanelProps) {
+export function PainPanel({ level, onLevelChange, notes, onNotesChange, injury, onInjuryChange, previousPain }: PainPanelProps) {
   const [open, setOpen] = useState(level > 0);
+  const switchChanged = useRef(false);
+  const remembered = useRef<PreviousPain | undefined>(previousPain);
   const id = useId();
-  useEffect(() => { if (level > 0) setOpen(true); }, [level]);
+  useEffect(() => {
+    if (switchChanged.current) { switchChanged.current = false; return; }
+    if (level > 0) setOpen(true);
+  }, [level]);
   const automaticInjury = level > 0 && isAutomaticInjuryPainLevel(level);
+  const summary = level > 0 ? { level, notes, injury: injury || automaticInjury } : remembered.current || previousPain;
   return (
     <section className="log-card log-pain-panel">
+      <div className={`log-pain-header ${previousPain ? 'log-pain-followup' : ''}`}>
       <button type="button" className="log-pain-toggle" aria-expanded={open} aria-controls={id} onClick={() => setOpen(value => !value)}>
         {open ? <Minus size={23} /> : <Plus size={23} />}
-        <span>Any pain?</span>
-        {!open && level > 0 && <span className="log-pain-summary">{level}/10</span>}
+        <span>{previousPain ? 'Are you still feeling pain?' : 'Any pain?'}</span>
+        {(previousPain || (!open && level > 0)) && <span className="log-pain-summary">{summary?.level || 0}/10{(summary?.injury || isAutomaticInjuryPainLevel(summary?.level || 0)) && <ShieldAlert size={13} aria-label="Injury" />}</span>}
         <ChevronDown size={21} className={open ? 'is-open' : ''} />
       </button>
+      {previousPain && <button type="button" role="switch" aria-checked={level > 0} aria-label="Still feeling pain" className="log-pain-switch" onClick={() => {
+        switchChanged.current = true;
+        if (level > 0) {
+          remembered.current = { level, notes, injury };
+          onLevelChange(0); onInjuryChange(false);
+        } else {
+          const pain = remembered.current || previousPain;
+          onLevelChange(pain.level); onNotesChange(pain.notes); onInjuryChange(pain.injury);
+        }
+      }}><span className="log-pain-switch-track"><span /></span></button>}
+      </div>
       <div id={id} hidden={!open} className="log-pain-content">
         <Rating label="Pain level" value={level} onChange={value => {
           onLevelChange(value);

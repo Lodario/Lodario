@@ -23,7 +23,7 @@ test('new registration, existing-account bootstrap, role selection, and password
   assert.match(gate, /handleSelectRole\('player'\)/);
   assert.match(gate, /handleSelectRole\('coach'\)/);
   assert.match(roleRouting, /if \(role === 'coach'\) return '\/coach\/dashboard'/);
-  assert.match(roleRouting, /return '\/';/);
+  assert.match(roleRouting, /return '\/app';/);
 });
 
 test('Player onboarding is gated and Coach entry uses the stable role-to-workspace flow', async () => {

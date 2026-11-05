@@ -25,6 +25,8 @@ import {
 } from '@/lib/betaScope.mjs';
 import { PublicLegalLinks } from '@/components/legal/PublicLegalLinks';
 import { SignupConsentNotice } from '@/components/SignupConsentNotice';
+import { EmailCodeEntry } from '@/components/EmailCodeEntry';
+import { EMAIL_CODE_LENGTH, EMAIL_CODE_RESEND_DELAY_MS, resendSignupEmailCode, verifySignupEmailCode } from '@/lib/email-verification';
 
 interface AuthGateProps {
   children: React.ReactNode;
@@ -148,7 +150,8 @@ function RoleSelectionScreen() {
   );
 }
 
-export function AuthScreen({ preview = false }: { preview?: boolean } = {}) {
+export function AuthScreen({ preview = false, preferSignIn = false, onSignedIn }: { preview?: boolean; preferSignIn?: boolean; onSignedIn?: (email:string)=>void } = {}) {
+  const router = useRouter();
   const { signIn, signUp, resetPassword } = useAuth();
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot'>(preview ? 'signup' : 'signin');
   const [marketingEmails, setMarketingEmails] = useState(false);
@@ -160,6 +163,23 @@ export function AuthScreen({ preview = false }: { preview?: boolean } = {}) {
   const [loading, setLoading] = useState(false);
   const [signUpSuccess, setSignUpSuccess] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
+  const [confirmationCode,setConfirmationCode] = useState('');
+  const [codeSentAt,setCodeSentAt] = useState(0);
+  const [codeClock,setCodeClock] = useState(Date.now());
+  const [codeStatus,setCodeStatus] = useState('');
+  const [previewVerified,setPreviewVerified] = useState(false);
+  const resendSeconds=Math.max(0,Math.ceil((codeSentAt+EMAIL_CODE_RESEND_DELAY_MS-codeClock)/1000));
+
+  useEffect(()=>{
+    if(preview||preferSignIn)return;
+    try{const pending=JSON.parse(localStorage.getItem('lodario:auth-email-verification')||'null');if(pending&&typeof pending.email==='string'&&pending.email.length<=254&&Number.isFinite(pending.lastCodeSentAt)){setEmail(pending.email);setCodeSentAt(pending.lastCodeSentAt);setSignUpSuccess(true);setMode('signup');}}catch{}
+  },[preview,preferSignIn]);
+
+  useEffect(()=>{
+    if(!signUpSuccess||preview||resendSeconds===0)return;
+    const timer=setTimeout(()=>setCodeClock(Date.now()),1000);
+    return ()=>clearTimeout(timer);
+  },[signUpSuccess,preview,resendSeconds,codeClock]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -186,19 +206,21 @@ export function AuthScreen({ preview = false }: { preview?: boolean } = {}) {
     try {
       if (preview) {
         if (mode === 'forgot') setResetSuccess(true);
-        else setSignUpSuccess(true);
+        else {setPreviewVerified(false);setConfirmationCode('');setCodeStatus('');setSignUpSuccess(true);}
         return;
       }
       if (mode === 'signin') {
         const result = await signIn(email, password);
         if (result.error) setError(result.error);
-        else signedIn = true;
+        else {signedIn = true;onSignedIn?.(email.trim().toLowerCase());}
       } else if (mode === 'signup') {
         const result = await signUp(email, password, undefined, { marketingEmails });
         if (result.error) {
           setError(result.error);
         } else {
           setSignUpSuccess(true);
+          const sentAt=Date.now();setCodeSentAt(sentAt);setCodeClock(sentAt);setPassword('');setConfirmPassword('');
+          try{localStorage.setItem('lodario:auth-email-verification',JSON.stringify({email:email.trim(),lastCodeSentAt:sentAt}));}catch{}
         }
       } else if (mode === 'forgot') {
         const result = await resetPassword(email);
@@ -217,6 +239,10 @@ export function AuthScreen({ preview = false }: { preview?: boolean } = {}) {
   };
 
   const switchMode = () => {
+    if (!preview && mode === 'signin') {
+      router.push('/player-signup');
+      return;
+    }
     setMode(mode === 'signin' ? 'signup' : 'signin');
     setError(null);
     setSignUpSuccess(false);
@@ -226,6 +252,25 @@ export function AuthScreen({ preview = false }: { preview?: boolean } = {}) {
   };
 
   if (loading && mode === 'signin') return <AppLoadingScreen />;
+
+  if(signUpSuccess&&!resetSuccess&&(!preview||!previewVerified)){
+    return <div className="min-h-screen flex items-center justify-center bg-[var(--background)] px-4"><div className="glass-card w-full max-w-sm p-6">
+      <h1 className="mb-5 text-2xl font-bold">Confirm your email</h1>
+      <form onSubmit={async event=>{
+        event.preventDefault();if(loading)return;setLoading(true);setError(null);
+        if(preview){setPreviewVerified(true);setLoading(false);return;}
+        try{await verifySignupEmailCode(email,confirmationCode);try{localStorage.removeItem('lodario:auth-email-verification');}catch{}}catch(reason){setError(reason instanceof Error?reason.message:'Verification could not be completed. Please try again.');setLoading(false);}
+      }}>
+        <EmailCodeEntry preview={preview} email={email} value={confirmationCode} onChange={setConfirmationCode} resendSeconds={resendSeconds} busy={loading} status={codeStatus} onChangeEmail={()=>{setSignUpSuccess(false);setConfirmationCode('');setCodeStatus('');setError(null);try{localStorage.removeItem('lodario:auth-email-verification');}catch{}}} onResend={()=>void(async()=>{
+          if(loading||Date.now()-codeSentAt<EMAIL_CODE_RESEND_DELAY_MS)return;
+          setLoading(true);setError(null);
+          try{if(!preview)await resendSignupEmailCode(email);const sentAt=Date.now();setCodeSentAt(sentAt);setCodeClock(sentAt);setConfirmationCode('');setCodeStatus(preview?'Preview only. No email was sent.':'A new code has been sent. Check your inbox.');if(!preview){try{localStorage.setItem('lodario:auth-email-verification',JSON.stringify({email,lastCodeSentAt:sentAt}));}catch{}}}catch(reason){setError(reason instanceof Error?reason.message:'A new code could not be sent.');}finally{setLoading(false);}
+        })()}/>
+        {error&&<p role="alert" className="mt-3 text-sm text-[#ff8b8b]">{error}</p>}
+        <button type="submit" disabled={loading||confirmationCode.length!==EMAIL_CODE_LENGTH} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-tertiary)] px-4 font-bold text-black disabled:opacity-50">{loading?<Loader2 size={18} className="animate-spin"/>:'Verify email'}</button>
+      </form>
+    </div></div>;
+  }
 
   if (signUpSuccess || resetSuccess) {
     return (
@@ -237,7 +282,7 @@ export function AuthScreen({ preview = false }: { preview?: boolean } = {}) {
             </div>
             <h2 className="text-xl font-bold text-white mb-2">{preview ? 'Signup preview complete' : 'Check Your Email'}</h2>
             <p className="text-sm text-gray-400 mb-6 leading-relaxed">
-              {preview ? <>Local preview completed. No account was created and no emails were sent. Marketing choice: {marketingEmails ? 'selected' : 'not selected'}.</> : <>We&apos;ve sent a {resetSuccess ? 'password reset link' : 'confirmation link'} to <span className="text-white font-medium">{email}</span>. Click the link to {resetSuccess ? 'reset your password' : 'activate your account'}.</>}
+              {preview ? <>Local preview completed. No account was created and no emails were sent. Marketing choice: {marketingEmails ? 'selected' : 'not selected'}.</> : <>We&apos;ve sent a password reset link to <span className="text-white font-medium">{email}</span>. Click the link to reset your password.</>}
             </p>
             <button
               onClick={() => {

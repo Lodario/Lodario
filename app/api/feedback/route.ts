@@ -9,6 +9,7 @@ import {
 } from '@/lib/env/server';
 import { deliverFeedbackEmail } from '@/lib/email/feedback-delivery.mjs';
 import { createRequestId, safeServerError } from '@/lib/server/request';
+import { isSameOrigin } from '@/lib/server/request-origin';
 
 const MAX_TITLE_LENGTH = 120;
 const MAX_DESCRIPTION_LENGTH = 4000;
@@ -136,6 +137,9 @@ function buildEmailHtml(text: string): string {
 export async function POST(request: NextRequest) {
   const requestId = createRequestId();
   const responseHeaders = { 'X-Request-ID': requestId, 'Cache-Control': 'no-store' };
+  if (!isSameOrigin(request)) {
+    return NextResponse.json({ error: 'Invalid request origin.', requestId }, { status: 403, headers: responseHeaders });
+  }
   let supabaseConfig;
   try {
     supabaseConfig = getSupabaseServerConfig();
@@ -180,14 +184,6 @@ export async function POST(request: NextRequest) {
       { error: getSafeConfigurationMessage(error, 'Feedback email is unavailable.') },
       { status: 500, headers: responseHeaders },
     );
-  }
-
-  const origin = request.headers.get('origin');
-  if (origin) {
-    const requestOrigin = new URL(request.url).origin;
-    if (origin !== requestOrigin) {
-      return NextResponse.json({ error: 'Invalid request origin.', requestId }, { status: 403, headers: responseHeaders });
-    }
   }
 
   const clientKey = getClientKey(request);

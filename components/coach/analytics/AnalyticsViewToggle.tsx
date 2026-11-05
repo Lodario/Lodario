@@ -12,7 +12,7 @@ const options: Array<{ id: AnalyticsViewMode; label: string }> = [
 
 export function AnalyticsViewToggle({ value, onChange }: AnalyticsViewToggleProps) {
   return (
-    <div className="inline-flex rounded-full border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.05)] p-1">
+    <div className="inline-flex rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1">
       {options.map((option) => (
         <button
           key={option.id}

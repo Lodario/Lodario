@@ -213,8 +213,8 @@ export function FeedbackModal({ contextLabel, onClose }: FeedbackModalProps) {
   if (!isMounted) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-black/70 p-4 backdrop-blur-sm animate-fade-in">
-      <div className="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.1)] bg-[var(--background)] shadow-2xl animate-slide-up sm:h-auto sm:max-h-[85vh] sm:rounded-3xl">
+    <div role="dialog" aria-modal="true" aria-label="Feedback" data-player-navigation-blocked className="system-safe-overlay fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-black/70 p-4 backdrop-blur-sm animate-fade-in">
+      <div className="feedback-dialog flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.1)] bg-[var(--background)] shadow-2xl animate-slide-up sm:h-auto sm:max-h-[85vh] sm:rounded-3xl">
         <div className="flex shrink-0 items-center justify-between border-b border-[rgba(255,255,255,0.1)] bg-[var(--card-bg)] p-4">
           <h2 className="text-lg font-bold text-white">Send Feedback</h2>
           <button

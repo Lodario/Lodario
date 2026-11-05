@@ -43,7 +43,7 @@ function attendanceButtonClass(params: {
       : 'border-[rgba(255,107,107,0.42)] bg-[rgba(255,107,107,0.16)] text-[#ff6b6b] opacity-60';
   }
 
-  return 'border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] text-gray-400 hover:text-white';
+  return 'border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] text-gray-400 hover:text-white';
 }
 
 export function CoachAttendanceModal({ target, onClose }: CoachAttendanceModalProps) {
@@ -181,8 +181,8 @@ export function CoachAttendanceModal({ target, onClose }: CoachAttendanceModalPr
 
   return (
     <div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/75 p-4 backdrop-blur-[3px] sm:items-center">
-      <div className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.12)] bg-[var(--background)] shadow-2xl">
-        <div className="flex items-center justify-between gap-3 border-b border-[rgba(255,255,255,0.1)] bg-[var(--card-bg)] px-4 py-3">
+      <div className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[var(--background)] shadow-2xl">
+        <div className="flex items-center justify-between gap-3 border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[var(--card-bg)] px-4 py-3">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <ClipboardCheck size={17} className="text-[var(--accent-primary)]" />
@@ -193,7 +193,7 @@ export function CoachAttendanceModal({ target, onClose }: CoachAttendanceModalPr
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full bg-[rgba(255,255,255,0.06)] p-2 text-gray-300 transition-colors hover:text-white"
+            className="rounded-full bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] p-2 text-gray-300 transition-colors hover:text-white"
             aria-label="Close attendance"
           >
             <X size={18} />
@@ -202,7 +202,7 @@ export function CoachAttendanceModal({ target, onClose }: CoachAttendanceModalPr
 
         <div className="min-h-0 overflow-y-auto px-4 py-4">
           {isLoading ? (
-            <div className="flex items-center gap-2 rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] px-4 py-5 text-sm text-gray-300">
+            <div className="flex items-center gap-2 rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-4 py-5 text-sm text-gray-300">
               <Loader2 size={16} className="animate-spin text-[var(--accent-secondary)]" />
               Loading roster...
             </div>
@@ -211,7 +211,7 @@ export function CoachAttendanceModal({ target, onClose }: CoachAttendanceModalPr
               {loadError}
             </div>
           ) : players.length === 0 ? (
-            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] px-4 py-5 text-sm text-gray-300">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-4 py-5 text-sm text-gray-300">
               No active players are available for this event.
             </div>
           ) : (
@@ -221,7 +221,7 @@ export function CoachAttendanceModal({ target, onClose }: CoachAttendanceModalPr
                 const isOpen = openGroups[groupKey];
 
                 return (
-                  <section key={groupKey} className="rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)]">
+                  <section key={groupKey} className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)]">
                     <button
                       type="button"
                       onClick={() => setOpenGroups((current) => ({ ...current, [groupKey]: !current[groupKey] }))}
@@ -236,11 +236,11 @@ export function CoachAttendanceModal({ target, onClose }: CoachAttendanceModalPr
                     </button>
 
                     {isOpen ? (
-                      <div className="border-t border-[rgba(255,255,255,0.08)]">
+                      <div className="border-t border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
                         {groupPlayers.length === 0 ? (
                           <p className="px-3 py-3 text-xs text-gray-400">No players in this group.</p>
                         ) : (
-                          <ul className="divide-y divide-[rgba(255,255,255,0.07)]">
+                          <ul className="divide-y divide-[rgba(var(--design-neutral-rgb,255,255,255),0.07)]">
                             {groupPlayers.map((player) => (
                               <li key={player.playerId} className="px-3 py-2.5">
                                 <div className="flex items-center justify-between gap-3">

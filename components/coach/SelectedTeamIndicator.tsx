@@ -12,7 +12,7 @@ export function SelectedTeamIndicator({ selected }: SelectedTeamIndicatorProps) 
   }
 
   return (
-    <span className="rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.04)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide text-gray-300">
+    <span className="rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2.5 py-1 text-[11px] font-medium uppercase tracking-wide text-gray-300">
       Select
     </span>
   );

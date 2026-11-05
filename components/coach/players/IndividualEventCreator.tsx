@@ -1,5 +1,6 @@
 'use client';
 
+import { defaultCoachEventTypes } from '@/lib/coach/calendarAppearance';
 import { parseISO } from 'date-fns';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -50,17 +51,6 @@ interface IndividualEventFormState {
   anticipatedIntensity?: PlayerCalendarIntensity;
 }
 
-const defaultCoachEventTypes = [
-  { id: 'training', name: 'Training', color: '#22c55e', isActivity: true },
-  { id: 'game', name: 'Game', color: '#ff6b6b', isActivity: true },
-  { id: 'cardio', name: 'Cardio', color: '#38bdf8', isActivity: true },
-  { id: 'hiit', name: 'HIIT', color: '#f97316', isActivity: true },
-  { id: 'gym', name: 'Gym', color: '#845ef7', isActivity: true },
-  { id: 'recovery', name: 'Recovery', color: '#38bdf8', isActivity: true },
-  { id: 'solo', name: 'Solo', color: '#ffd43b', isActivity: true },
-  { id: 'meeting', name: 'Meeting', color: '#adb5bd', isActivity: false },
-  { id: 'other', name: 'Other', color: '#adb5bd', isActivity: false },
-] as const;
 const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function getTodayDateKey(now = new Date()): string {
@@ -97,7 +87,7 @@ function formFromEvent(event: PlayerCalendarEvent): IndividualEventFormState {
   return {
     kind: event.kind ?? 'event',
     title: event.title,
-    eventType: event.type,
+    eventType: event.eventTypeId ?? event.type,
     description: event.description ?? '',
     date: event.date,
     startDate: event.startDate ?? event.date,
@@ -341,7 +331,7 @@ export function IndividualEventCreator({
         ? crypto.randomUUID()
         : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
     const assignmentScope = editingEvent?.assignmentScope ?? 'player';
-    const published = editingEvent?.isDraft === true ? publish : publish;
+    const published = publish;
     const meta = {
       coachManaged: true,
       coachId: user.id,
@@ -499,14 +489,14 @@ export function IndividualEventCreator({
         <div>
           <h2 className="text-sm font-semibold text-white">{editingEvent ? 'Edit Calendar Event' : 'Create Individual Event'}</h2>
           <p className="mt-1 text-xs text-gray-400">
-            {editingEvent?.assignmentScope === 'team' ? 'Team event' : `Selected player: ${playerName}`}
+            {editingEvent?.assignmentScope === 'team' ? 'Team event' : `Selected player: ${playerName}`}{editingEvent?.isDraft ? ' · Draft' : ''}
           </p>
         </div>
         {editingEvent ? (
           <button
             type="button"
             onClick={onCancelEdit}
-            className="rounded-lg border border-[rgba(255,255,255,0.14)] px-2.5 py-1.5 text-[11px] font-semibold text-gray-300 transition-colors hover:text-white"
+            className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] px-2.5 py-1.5 text-[11px] font-semibold text-gray-300 transition-colors hover:text-white"
           >
             Cancel Edit
           </button>
@@ -527,7 +517,7 @@ export function IndividualEventCreator({
             value={form.title}
             onChange={(event) => setForm((previous) => ({ ...previous, title: event.target.value }))}
             placeholder="e.g. Individual Technical Session"
-            className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white placeholder:text-gray-500"
+            className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white placeholder:text-gray-500"
           />
         </label>
 
@@ -548,7 +538,7 @@ export function IndividualEventCreator({
                   className={`rounded-lg px-3 py-2 text-xs font-bold transition-all border ${
                     form.eventType === type.id
                       ? 'border-transparent text-black'
-                      : 'border-[rgba(255,255,255,0.1)] text-gray-300'
+                      : 'border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] text-gray-300'
                   }`}
                   style={form.eventType === type.id ? { backgroundColor: type.color } : undefined}
                 >
@@ -558,19 +548,19 @@ export function IndividualEventCreator({
               <button
                 type="button"
                 onClick={startCreateType}
-                className="px-3 py-2 rounded-lg text-xs font-bold transition-all border border-dashed border-[rgba(255,255,255,0.3)] text-gray-300 flex items-center"
+                className="px-3 py-2 rounded-lg text-xs font-bold transition-all border border-dashed border-[rgba(var(--design-neutral-rgb,255,255,255),0.3)] text-gray-300 flex items-center"
               >
                 <Plus size={14} className="mr-1" /> New
               </button>
             </div>
           ) : (
-            <div className="mt-2 p-3 bg-[rgba(255,255,255,0.05)] rounded-xl border border-[var(--accent-secondary)] animate-fade-in">
+            <div className="mt-2 p-3 bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] rounded-xl border border-[var(--accent-secondary)] animate-fade-in">
               <input
                 type="text"
                 value={newTypeName}
                 onChange={(event) => setNewTypeName(event.target.value)}
                 placeholder="Custom Type Name"
-                className="w-full bg-transparent border-b border-[rgba(255,255,255,0.1)] pb-2 mb-3 text-white text-sm focus:outline-none"
+                className="w-full bg-transparent border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] pb-2 mb-3 text-white text-sm focus:outline-none"
               />
 
               <div className="flex items-center justify-between mb-3">
@@ -632,7 +622,7 @@ export function IndividualEventCreator({
                 <button
                   type="button"
                   onClick={() => startEditType(actionTypeId)}
-                  className="flex-1 py-2 rounded-lg text-xs font-bold bg-[rgba(255,255,255,0.08)] text-white flex items-center justify-center transition-transform active:scale-95"
+                  className="flex-1 py-2 rounded-lg text-xs font-bold bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] text-white flex items-center justify-center transition-transform active:scale-95"
                 >
                   <Pencil size={14} className="mr-1.5" /> Edit
                 </button>
@@ -646,7 +636,7 @@ export function IndividualEventCreator({
                 <button
                   type="button"
                   onClick={() => setActionTypeId(null)}
-                  className="px-4 py-2 rounded-lg text-xs font-medium text-gray-400 bg-[rgba(255,255,255,0.05)] hover:text-white"
+                  className="px-4 py-2 rounded-lg text-xs font-medium text-gray-400 bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] hover:text-white"
                 >
                   Cancel
                 </button>
@@ -667,7 +657,7 @@ export function IndividualEventCreator({
                   className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
                     form.anticipatedIntensity === level
                       ? 'bg-[var(--accent-primary)] text-black'
-                      : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                      : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                   }`}
                 >
                   {level}
@@ -684,7 +674,7 @@ export function IndividualEventCreator({
             onChange={(event) => setForm((previous) => ({ ...previous, description: event.target.value }))}
             rows={3}
             placeholder="Session details, outcomes, and completion guidance."
-            className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white placeholder:text-gray-500"
+            className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white placeholder:text-gray-500"
           />
         </label>
 
@@ -697,7 +687,7 @@ export function IndividualEventCreator({
                   type="date"
                   value={form.startDate}
                   onChange={(event) => setForm((previous) => ({ ...previous, startDate: event.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+                  className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
                 />
               </label>
               <label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -706,7 +696,7 @@ export function IndividualEventCreator({
                   type="date"
                   value={form.endDate}
                   onChange={(event) => setForm((previous) => ({ ...previous, endDate: event.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+                  className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
                 />
               </label>
             </div>
@@ -717,7 +707,7 @@ export function IndividualEventCreator({
                   type="time"
                   value={form.startTime}
                   onChange={(event) => setForm((previous) => ({ ...previous, startTime: event.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                  className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                 />
               </label>
               <label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -726,7 +716,7 @@ export function IndividualEventCreator({
                   type="time"
                   value={form.endTime}
                   onChange={(event) => setForm((previous) => ({ ...previous, endTime: event.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                  className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                 />
               </label>
             </div>
@@ -739,7 +729,7 @@ export function IndividualEventCreator({
                 type="date"
                 value={form.date}
                 onChange={(event) => setForm((previous) => ({ ...previous, date: event.target.value }))}
-                className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+                className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
               />
             </label>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -749,7 +739,7 @@ export function IndividualEventCreator({
                   type="time"
                   value={form.startTime}
                   onChange={(event) => setForm((previous) => ({ ...previous, startTime: event.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                  className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                 />
               </label>
               <label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -758,7 +748,7 @@ export function IndividualEventCreator({
                   type="time"
                   value={form.endTime}
                   onChange={(event) => setForm((previous) => ({ ...previous, endTime: event.target.value }))}
-                  className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                  className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                 />
               </label>
             </div>
@@ -776,7 +766,7 @@ export function IndividualEventCreator({
                 className={`rounded-lg px-2 py-2 text-xs font-semibold capitalize transition-colors ${
                   form.recurrence === recurrence
                     ? 'bg-[var(--accent-secondary)] text-white'
-                    : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                    : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                 }`}
               >
                 {recurrence === 'none' ? 'Once' : recurrence}
@@ -800,7 +790,7 @@ export function IndividualEventCreator({
                     className={`rounded-lg px-1 py-2 text-[11px] font-semibold transition-colors ${
                       isSelected
                         ? 'bg-[var(--accent-primary)] text-black'
-                        : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                        : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                     }`}
                   >
                     {label}
@@ -828,8 +818,8 @@ export function IndividualEventCreator({
                       isSelected
                         ? 'bg-[var(--accent-primary)] text-black'
                         : isDisabled
-                          ? 'border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.02)] text-gray-600'
-                          : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                          ? 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.02)] text-gray-600'
+                          : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                     }`}
                   >
                     {day}
@@ -848,7 +838,7 @@ export function IndividualEventCreator({
               value={form.recurrenceEndDate}
               min={form.kind === 'task' ? form.startDate : form.date}
               onChange={(event) => setForm((previous) => ({ ...previous, recurrenceEndDate: event.target.value }))}
-              className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+              className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
             />
           </label>
         ) : null}
@@ -864,12 +854,12 @@ export function IndividualEventCreator({
           </p>
         ) : null}
 
-        <div className="space-y-2 border-t border-[rgba(255,255,255,0.08)] pt-4">
+        <div className="space-y-2 border-t border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] pt-4">
           <button
             type="button"
             disabled={isSaving}
             onClick={() => void saveEvent(false)}
-            className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.08)] py-3 text-sm font-semibold text-white transition-colors hover:bg-[rgba(255,255,255,0.12)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] py-3 text-sm font-semibold text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             Save as Draft
           </button>
@@ -879,7 +869,7 @@ export function IndividualEventCreator({
             onClick={() => void saveEvent(true)}
             className="w-full rounded-xl bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-tertiary)] py-3 text-sm font-bold text-black transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isSaving ? 'Saving...' : editingEvent ? 'Update and Publish' : 'Save and Publish'}
+            {isSaving ? 'Saving...' : editingEvent?.isDraft ? 'Publish Draft' : editingEvent ? 'Update and Publish' : 'Save and Publish'}
           </button>
           {editingEvent ? (
             <>

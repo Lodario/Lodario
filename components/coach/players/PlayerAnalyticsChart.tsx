@@ -1,3 +1,5 @@
+import { chartPoint, chartActivePoint } from '@/lib/chartPoints';
+import { coachTextColor } from '@/lib/coach/theme';
 import {
   Bar,
   CartesianGrid,
@@ -57,13 +59,13 @@ function ChartTooltipPortal({ active, coordinate, label, payload, chartContainer
 
   return createPortal(
     <div
-      className="pointer-events-none fixed max-w-[240px] rounded-[10px] border border-[rgba(255,255,255,0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] p-3 text-xs shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
+      className="pointer-events-none fixed max-w-[240px] rounded-[10px] border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] p-3 text-xs shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
       style={{ left, top, zIndex: 2147483647 }}
     >
       <p className="mb-2 text-sm font-semibold text-white">{label}</p>
       <div className="space-y-2">
         {payload.map((item) => (
-          <p key={`${item.name}-${item.value}`} className="font-semibold" style={{ color: item.color }}>
+          <p key={`${item.name}-${item.value}`} className="font-semibold" style={{ color: coachTextColor(item.color) }}>
             {item.name} : {item.value}
           </p>
         ))}
@@ -119,7 +121,7 @@ export function PlayerAnalyticsChart({
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: isHidden ? 'rgba(156,163,175,0.75)' : item.color }}
+                  style={{ backgroundColor: isHidden ? 'rgba(var(--design-muted-rgb,156,163,175),0.75)' : item.color }}
                 />
                 <span className={isHidden ? 'text-gray-500' : 'text-gray-300'}>{item.name}</span>
               </button>
@@ -133,7 +135,7 @@ export function PlayerAnalyticsChart({
     <article className="glass-card relative h-72 p-4 sm:p-5">
       <div className="mb-3 flex items-start justify-between gap-3">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-300">{title}</h3>
-        <span className="rounded-md border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.06)] px-2 py-0.5 text-xs font-bold text-white">
+        <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.15)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] px-2 py-0.5 text-xs font-bold text-white">
           {graphNumber}
         </span>
       </div>
@@ -142,11 +144,11 @@ export function PlayerAnalyticsChart({
         <ResponsiveContainer width="100%" height="100%">
           {hasBars ? (
             <ComposedChart data={data} margin={{ top: 4, right: hasRightAxis ? 8 : 0, left: -20, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
-              <XAxis dataKey="label" stroke="gray" fontSize={10} tickLine={false} axisLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.06)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--design-chart-axis,gray)" fontSize={10} tickLine={false} axisLine={false} />
               <YAxis
                 yAxisId="left"
-                stroke="gray"
+                stroke="var(--design-chart-axis,gray)"
                 fontSize={10}
                 tickLine={false}
                 axisLine={false}
@@ -156,7 +158,7 @@ export function PlayerAnalyticsChart({
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  stroke="gray"
+                  stroke="var(--design-chart-axis,gray)"
                   fontSize={10}
                   tickLine={false}
                   axisLine={false}
@@ -174,7 +176,7 @@ export function PlayerAnalyticsChart({
                   />
                 )}
               />
-              <Legend wrapperStyle={{ fontSize: '10px' }} iconType="circle" content={legendContent} />
+              <Legend wrapperStyle={{ fontSize: '10px' }} iconType="circle" content={legendContent} formatter={(value, entry) => <span className="font-semibold" style={{ color: coachTextColor(entry.color) }}>{value}</span>} />
               {series.map((item) =>
                 item.type === 'bar' ? (
                   <Bar
@@ -197,7 +199,8 @@ export function PlayerAnalyticsChart({
                     name={item.name}
                     stroke={item.color}
                     strokeWidth={2.2}
-                    dot={{ r: 2, strokeWidth: 0 }}
+                    dot={chartPoint}
+                    activeDot={chartActivePoint}
                     hide={isSeriesHidden(item.dataKey)}
                   />
                 )
@@ -205,11 +208,11 @@ export function PlayerAnalyticsChart({
             </ComposedChart>
           ) : (
             <LineChart data={data} margin={{ top: 4, right: hasRightAxis ? 8 : 0, left: -20, bottom: 2 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
-              <XAxis dataKey="label" stroke="gray" fontSize={10} tickLine={false} axisLine={false} />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.06)" vertical={false} />
+              <XAxis dataKey="label" stroke="var(--design-chart-axis,gray)" fontSize={10} tickLine={false} axisLine={false} />
               <YAxis
                 yAxisId="left"
-                stroke="gray"
+                stroke="var(--design-chart-axis,gray)"
                 fontSize={10}
                 tickLine={false}
                 axisLine={false}
@@ -219,7 +222,7 @@ export function PlayerAnalyticsChart({
                 <YAxis
                   yAxisId="right"
                   orientation="right"
-                  stroke="gray"
+                  stroke="var(--design-chart-axis,gray)"
                   fontSize={10}
                   tickLine={false}
                   axisLine={false}
@@ -237,7 +240,7 @@ export function PlayerAnalyticsChart({
                   />
                 )}
               />
-              <Legend wrapperStyle={{ fontSize: '10px' }} iconType="circle" content={legendContent} />
+              <Legend wrapperStyle={{ fontSize: '10px' }} iconType="circle" content={legendContent} formatter={(value, entry) => <span className="font-semibold" style={{ color: coachTextColor(entry.color) }}>{value}</span>} />
               {series.map((item) => (
                 <Line
                   key={item.dataKey}
@@ -247,7 +250,8 @@ export function PlayerAnalyticsChart({
                   name={item.name}
                   stroke={item.color}
                   strokeWidth={2.2}
-                  dot={{ r: 2, strokeWidth: 0 }}
+                  dot={chartPoint}
+                    activeDot={chartActivePoint}
                   hide={isSeriesHidden(item.dataKey)}
                 />
               ))}

@@ -253,8 +253,8 @@ function SessionDetails({
   const [openActionSessionId, setOpenActionSessionId] = useState<string | null>(null);
   const remainingCount = sessions.filter((session) => !session.logged).length;
   return (
-    <div className="overflow-hidden rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(var(--surface-shell-rgb),0.98)] shadow-[0_22px_60px_rgba(0,0,0,0.62)] backdrop-blur-xl">
-      <div className="hidden grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] border-b border-[rgba(255,255,255,0.08)] px-4 py-2 text-[10px] font-medium uppercase tracking-wide text-gray-500 sm:grid">
+    <div className="overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--surface-shell-rgb),0.98)] shadow-[0_22px_60px_rgba(0,0,0,0.62)] backdrop-blur-xl">
+      <div className="hidden grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] px-4 py-2 text-[10px] font-medium uppercase tracking-wide text-gray-500 sm:grid">
         <span aria-hidden="true" />
         <span>Session name</span>
         <span>Session type</span>
@@ -265,7 +265,7 @@ function SessionDetails({
         <p className="px-4 py-3 text-xs text-gray-500">No coach-provided sessions in the last 24 hours.</p>
       ) : null}
       {sessions.map((session) => (
-        <div key={session.id} className="grid gap-2 border-b border-[rgba(255,255,255,0.07)] px-4 py-3 text-xs last:border-b-0 sm:grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] sm:items-center">
+        <div key={session.id} className="grid gap-2 border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.07)] px-4 py-3 text-xs last:border-b-0 sm:grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] sm:items-center">
           <span
             className={`inline-flex items-center gap-1.5 font-medium sm:block ${session.logged ? 'text-[var(--status-green)]' : 'text-[var(--status-red)]'}`}
             title={session.logged ? 'Training session logged' : 'Training session not logged'}
@@ -294,7 +294,7 @@ function SessionDetails({
         </div>
       ))}
       {remainingCount > 0 ? (
-        <p className="border-t border-[rgba(255,255,255,0.08)] px-4 py-2 text-[10px] text-gray-500">
+        <p className="border-t border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] px-4 py-2 text-[10px] text-gray-500">
           {remainingCount} {remainingCount === 1 ? 'session' : 'sessions'} remaining
         </p>
       ) : null}
@@ -313,8 +313,8 @@ function AttendanceSessionDetails({
 }) {
   const [openActionSessionId, setOpenActionSessionId] = useState<string | null>(null);
   return (
-    <div className="overflow-hidden rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(var(--surface-shell-rgb),0.98)] shadow-[0_22px_60px_rgba(0,0,0,0.62)] backdrop-blur-xl">
-      <div className="hidden grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] border-b border-[rgba(255,255,255,0.08)] px-4 py-2 text-[10px] font-medium uppercase tracking-wide text-gray-500 sm:grid">
+    <div className="overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--surface-shell-rgb),0.98)] shadow-[0_22px_60px_rgba(0,0,0,0.62)] backdrop-blur-xl">
+      <div className="hidden grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] px-4 py-2 text-[10px] font-medium uppercase tracking-wide text-gray-500 sm:grid">
         <span aria-hidden="true" />
         <span>Session name</span>
         <span>Session type</span>
@@ -325,7 +325,7 @@ function AttendanceSessionDetails({
         <p className="px-4 py-3 text-xs text-gray-500">No completed coach sessions in this period.</p>
       ) : null}
       {sessions.map((session) => (
-        <div key={`${session.eventGroupId}:${session.date}`} className="grid gap-2 border-b border-[rgba(255,255,255,0.07)] px-4 py-3 text-xs last:border-b-0 sm:grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] sm:items-center">
+        <div key={`${session.eventGroupId}:${session.date}`} className="grid gap-2 border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.07)] px-4 py-3 text-xs last:border-b-0 sm:grid-cols-[24px_1.1fr_1fr_1.5fr_0.9fr] sm:items-center">
           <span
             className={`inline-flex items-center gap-1.5 font-medium sm:block ${session.attended ? 'text-[var(--status-green)]' : 'text-[var(--status-red)]'}`}
             title={session.attended ? 'Attended' : 'Did not attend'}
@@ -555,11 +555,11 @@ export function PlayerSheetView({
 
   return (
     <>
-      <section className="overflow-hidden rounded-2xl border border-[rgba(255,255,255,0.1)] bg-[rgba(11,13,13,0.72)] shadow-[0_24px_70px_rgba(0,0,0,0.24)]">
+      <section className="overflow-hidden rounded-2xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[var(--design-sheet-bg,rgba(11,13,13,0.72))] shadow-[0_24px_70px_rgba(0,0,0,0.24)]">
       <div className="hidden quiet-scroll overflow-x-auto lg:block">
         <table className="w-full min-w-[1160px] border-collapse text-left text-sm">
           <thead>
-            <tr className="border-b border-[rgba(255,255,255,0.08)] text-xs font-medium text-gray-300">
+            <tr className="border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] text-xs font-medium text-gray-300">
               <th className="w-[210px] px-5 py-4">
                 <button type="button" onClick={() => toggleSort('name')} className="inline-flex items-center gap-1.5 hover:text-white">
                   Name {sort.key === 'name' ? <SortIcon size={13} /> : <ChevronDown size={13} className="text-gray-600" />}
@@ -771,7 +771,7 @@ function FragmentRow({
     ? attendanceExpanded ? ChevronUp : ChevronDown
     : Minus;
   return (
-      <tr className={`border-b border-[rgba(255,255,255,0.07)] transition-colors hover:bg-white/[0.025] ${expanded || attendanceExpanded ? 'bg-white/[0.02]' : ''}`}>
+      <tr className={`border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.07)] transition-colors hover:bg-white/[0.025] ${expanded || attendanceExpanded ? 'bg-white/[0.02]' : ''}`}>
         <td className="px-5 py-3"><PlayerIdentity dataset={dataset} /></td>
         <td className="px-3 py-3 text-xs text-gray-300">{dataset.player.positions.join(', ') || '—'}</td>
         <td className="px-3 py-3 text-xs text-gray-300">{dataset.player.heightCm ? `${dataset.player.heightCm} cm` : '—'}</td>

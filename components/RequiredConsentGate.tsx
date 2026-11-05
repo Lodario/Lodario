@@ -152,7 +152,7 @@ export function RequiredConsentGate({ children, playerId }: { children: React.Re
                       ...current,
                       [document.documentType]: event.target.checked,
                     }))}
-                    className="mt-1 h-4 w-4 accent-[var(--accent-primary)]"
+                    className="lodario-checkbox mt-1 h-4 w-4"
                   />
                   <span className="text-sm leading-relaxed text-gray-200">
                     {playerId ? 'As this Player’s authorised Guardian, I have read and accept the ' : 'I have read and accept the '}

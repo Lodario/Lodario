@@ -1,4 +1,4 @@
-import { SessionType, SprintingOption, TrainingLog, WellnessLog } from './types';
+import { SelectableSessionType, SprintingOption, TrainingLog, WellnessLog } from './types';
 import { shouldTreatPainAsInjury } from './injury-status';
 import { differenceInDays, parseISO } from 'date-fns';
 
@@ -21,15 +21,23 @@ export interface LoadResult {
 
 export type LoadRisk = 'low' | 'normal' | 'elevated' | 'spike';
 
-const SESSION_TYPE_MULTIPLIER: Record<SessionType, number> = {
+// Provisional app estimates, kept close to duration × whole-session effort.
+// These are not research-validated conversion factors or recovery predictions.
+// Rationale and original/new comparison: docs/research/activity-load-multipliers.md.
+export const CONDITIONING_LOAD_MULTIPLIERS = {
+  Cardio: 1,
+  Gym: 1.1,
+  HIIT: 1.2,
+  InjuryPrevention: 0.85,
+} as const;
+
+const SESSION_TYPE_MULTIPLIER: Record<SelectableSessionType, number> = {
+  ...CONDITIONING_LOAD_MULTIPLIERS,
+  // Existing football weights retained pending a separate model decision.
   Match: 1.3,
   Team: 1.1,
-  Gym: 1,
   Solo: 0.95,
   Partner: 0.95,
-  Cardio: 0.95,
-  HIIT: 1.15,
-  Other: 1,
 };
 
 const SPRINT_MULTIPLIER: Record<SprintingOption, number> = {
@@ -54,7 +62,7 @@ const interpolate = (
 
 export function calculateSessionLoad(log: TrainingLog): number {
   const baseLoad = log.duration * log.intensity;
-  const sessionMultiplier = SESSION_TYPE_MULTIPLIER[log.sessionType] ?? 1;
+  const sessionMultiplier = log.sessionType === 'Other' ? 1 : SESSION_TYPE_MULTIPLIER[log.sessionType] ?? 1;
   const sprintMultiplier = SPRINT_MULTIPLIER[log.sprinting] ?? 1;
 
   return baseLoad * sessionMultiplier * sprintMultiplier;

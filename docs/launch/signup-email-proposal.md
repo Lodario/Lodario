@@ -8,6 +8,8 @@ The only optional signup wording is: "I agree to receive marketing emails from L
 
 Normal signup passes the selected marketing choice as `marketing_signup_preference` in signup metadata with the exact text, version, and pending status. This metadata is user-editable and is not immutable consent evidence. No sender should use it as permission to email. Adopting marketing later requires trusted server records, age/Guardian eligibility checks, and a working withdrawal/unsubscribe process before enabling any campaigns.
 
+Players can now change this choice at Profile → Account & support → Email preferences. Changes save automatically through the authenticated account API as `marketing_email_preference`, which takes precedence over the original signup choice, including an explicit opt-out. The account setting remains a pending preference, not trusted campaign consent; campaign delivery is still disabled. No database migration is required for this account-metadata setting.
+
 Legal design rationale: electronic acceptance of Terms is generally possible when the terms are clearly provided before the affirmative action; this is not a guarantee about every jurisdiction or every clause. Privacy notices explain processing and are acknowledged, rather than treated as blanket GDPR consent. Clicking Create Account does not consent to health-data processing, coach sharing or marketing. Those purposes remain separate.
 
 Sources checked on 7 October 2026:

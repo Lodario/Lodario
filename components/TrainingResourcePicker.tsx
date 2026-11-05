@@ -27,11 +27,12 @@ export function TrainingResourcePicker({ value, onChange }: TrainingResourcePick
           <button
             key={option.id}
             type="button"
+            aria-pressed={selected}
             onClick={() => toggle(option.id)}
             className={`w-full flex items-center justify-between p-3 rounded-xl border transition-colors text-left touch-target ${
               selected
                 ? 'border-[var(--accent-primary)] bg-[rgba(var(--accent-primary-rgb),0.12)]'
-                : 'border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] hover:border-[var(--accent-secondary)]'
+                : 'border-transparent bg-[rgba(255,255,255,0.04)] hover:bg-white/10'
             }`}
           >
             <div>
@@ -42,7 +43,7 @@ export function TrainingResourcePicker({ value, onChange }: TrainingResourcePick
               className={`w-6 h-6 rounded-full flex items-center justify-center border ${
                 selected
                   ? 'bg-[var(--accent-primary)] border-[var(--accent-primary)]'
-                  : 'border-[rgba(255,255,255,0.2)]'
+                  : 'border-transparent bg-white/10'
               }`}
             >
               {selected && <Check size={14} className="text-black" strokeWidth={3} />}

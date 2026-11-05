@@ -9,10 +9,12 @@ import {
   loadPlayerEventAttendance,
   setPlayerEventRsvpStatus,
 } from '@/lib/calendar/attendance';
+import { subscribeToPlayerAttendance } from '@/lib/calendar/playerAttendanceUpdates';
 
 interface PlayerRsvpControlProps {
   target: AttendanceEventTarget;
   compact?: boolean;
+  collapseAnswered?: boolean;
   className?: string;
 }
 
@@ -26,7 +28,7 @@ function optionClass(status: PlayerRsvpStatus, selected: boolean): string {
   return 'border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] text-gray-300 hover:text-white';
 }
 
-export function PlayerRsvpControl({ target, compact = false, className = '' }: PlayerRsvpControlProps) {
+export function PlayerRsvpControl({ target, compact = false, collapseAnswered = false, className = '' }: PlayerRsvpControlProps) {
   const { teamId, eventGroupId, occurrenceDate } = target;
   const stableTarget = useMemo<AttendanceEventTarget>(
     () => ({
@@ -55,16 +57,26 @@ export function PlayerRsvpControl({ target, compact = false, className = '' }: P
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editingAnswer, setEditingAnswer] = useState(false);
   const targetKey = useMemo(() => `${teamId}:${eventGroupId}:${occurrenceDate}`, [eventGroupId, occurrenceDate, teamId]);
 
   useEffect(() => {
     let cancelled = false;
+    let updated = false;
+    const unsubscribe = subscribeToPlayerAttendance(stableTarget, next => {
+      updated = true;
+      setAttendance(next);
+      setError(null);
+      setIsLoading(false);
+      setEditingAnswer(false);
+    });
 
     const load = async () => {
       setIsLoading(true);
+      setEditingAnswer(false);
       setError(null);
       const result = await loadPlayerEventAttendance(stableTarget);
-      if (cancelled) return;
+      if (cancelled || updated) return;
       setAttendance(result.attendance);
       setError(result.error);
       setIsLoading(false);
@@ -74,6 +86,7 @@ export function PlayerRsvpControl({ target, compact = false, className = '' }: P
 
     return () => {
       cancelled = true;
+      unsubscribe();
     };
   }, [stableTarget, targetKey]);
 
@@ -103,6 +116,7 @@ export function PlayerRsvpControl({ target, compact = false, className = '' }: P
     if (result.attendance) {
       setAttendance(result.attendance);
     }
+    setEditingAnswer(false);
   };
 
   const disabled = isLoading || isSaving;
@@ -114,6 +128,13 @@ export function PlayerRsvpControl({ target, compact = false, className = '' }: P
         : null;
 
   if (compact) {
+    if (collapseAnswered && attendance.rsvpStatus && !editingAnswer && !error) {
+      const going = attendance.rsvpStatus === 'going';
+      const Icon = going ? Check : X;
+      return <button type="button" disabled={disabled} className={`agenda-rsvp-answer ${className}`} style={{ color: going ? 'var(--status-green)' : '#ff6b6b' }} aria-label={`${going ? 'Going' : 'Not going'}. Change RSVP`} onClick={() => setEditingAnswer(true)}>
+        {isSaving ? <Loader2 size={17} className="animate-spin" /> : <Icon size={20} strokeWidth={1.5} />}
+      </button>;
+    }
     return (
       <div className={`flex shrink-0 flex-col items-end gap-1 ${className}`}>
         <p className="whitespace-nowrap text-[9px] font-bold uppercase tracking-wide text-gray-400">Are you going?</p>
@@ -128,7 +149,7 @@ export function PlayerRsvpControl({ target, compact = false, className = '' }: P
                 type="button"
                 disabled={disabled}
                 onClick={() => void updateRsvp(status)}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-65 ${optionClass(status, selected)}`}
+                className={`inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors disabled:cursor-not-allowed disabled:opacity-65 ${collapseAnswered ? status === 'going' ? 'text-[var(--status-green)] border-green-500/30' : 'text-[#ff6b6b] border-red-400/30' : optionClass(status, selected)}`}
                 aria-label={status === 'going' ? 'RSVP going' : 'RSVP not going'}
                 aria-pressed={selected}
               >
@@ -137,6 +158,7 @@ export function PlayerRsvpControl({ target, compact = false, className = '' }: P
             );
           })}
         </div>
+        {error && <p className="max-w-40 text-xs text-[#ff6b6b]" role="alert">{error}</p>}
       </div>
     );
   }

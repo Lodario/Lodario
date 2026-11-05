@@ -61,6 +61,7 @@ export function PlayerAgeSetup({ onComplete }: { onComplete: (state: PlayerAgeSt
             <form onSubmit={saveAge} className="space-y-4">
               <div><h1 className="text-2xl font-bold">Set up your Player account</h1><p className="mt-2 text-sm leading-relaxed text-gray-400">Your date of birth and country of residence determine the account and Guardian rules that apply to you. A connected Guardian may see your date of birth while their approval is required.</p></div>
               <label className="block text-sm font-medium">Date of birth<input required type="date" max={new Date().toISOString().slice(0,10)} value={dateOfBirth} onChange={e=>setDateOfBirth(e.target.value)} className="mt-2 w-full rounded-xl border border-white/10 bg-black/30 p-3" /></label>
+              <p className="text-xs leading-relaxed text-gray-500">Enter your real date of birth. Changes require review and can take up to 3 business days.</p>
               <CountryResidenceSelector value={countryCode} onChange={setCountryCode} />
               <Submit loading={loading} label="Continue" />
             </form>

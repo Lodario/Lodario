@@ -16,7 +16,7 @@ interface AuthContextType {
   userRole: AppRole | null;
   availableRoles: AppRole[];
   isLoading: boolean;
-  signUp: (email: string, password: string, role?: AppRole, choices?: { marketingEmails: boolean }) => Promise<{ error: string | null }>;
+  signUp: (email: string, password: string, role?: AppRole, choices?: { marketingEmails: boolean; emailRedirectTo?: string }) => Promise<{ error: string | null }>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   setUserRole: (role: AppRole) => Promise<{ error: string | null }>;
   switchRole: (role: AppRole) => Promise<{ error: string | null }>;
@@ -152,7 +152,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     };
   }, []);
 
-  const signUp = async (email: string, password: string, role?: AppRole, choices?: { marketingEmails: boolean }): Promise<{ error: string | null }> => {
+  const signUp = async (email: string, password: string, role?: AppRole, choices?: { marketingEmails: boolean; emailRedirectTo?: string }): Promise<{ error: string | null }> => {
     if (role && !isPublicBetaRoleEnabled(role)) {
       return { error: PUBLIC_BETA_UNAVAILABLE_MESSAGE };
     }
@@ -165,7 +165,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     const { error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: metadata },
+      options: { data: metadata, ...(choices?.emailRedirectTo ? {emailRedirectTo:choices.emailRedirectTo} : {}) },
     });
     if (error) return { error: error.message };
     return { error: null };

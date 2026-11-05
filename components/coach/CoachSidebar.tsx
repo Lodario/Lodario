@@ -43,7 +43,7 @@ export function CoachSidebar() {
           </ul>
         </nav>
 
-        <div className="border-t border-[rgba(255,255,255,0.08)] pt-3">
+        <div className="border-t border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] pt-3">
           <ul className="space-y-1">
             {coachSecondaryNavigation.map((item) => (
               <NavigationItem

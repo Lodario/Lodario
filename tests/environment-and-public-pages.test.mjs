@@ -207,7 +207,7 @@ test('health wording stays informational while emergency and professional-care w
   const sources = [
     await readFile(path.join(root, 'components/InjuryTracker.tsx'), 'utf8'),
     await readFile(path.join(root, 'components/RecommendationCard.tsx'), 'utf8'),
-    await readFile(path.join(root, 'app/page.tsx'), 'utf8'),
+    await readFile(path.join(root, 'app/app/page.tsx'), 'utf8'),
     await readFile(path.join(root, 'app/health-disclaimer/page.tsx'), 'utf8'),
   ].join('\n');
 

@@ -15,6 +15,7 @@ test('excluded public beta feature groups are locked off', () => {
     advertising: false,
     healthIntegrations: false,
     unfinishedFeatures: false,
+    trainingEventSelection: true,
   });
   assert.equal(Object.isFrozen(PUBLIC_BETA_FEATURES), true);
 });
@@ -32,6 +33,8 @@ test('Guardian routes are restored while access is checked by their account gate
 
 test('legal, health, support, beta, and reset routes are public without overmatching', () => {
   for (const route of [
+    '/',
+    '/login',
     '/beta',
     '/reset-password',
     '/privacy',
@@ -41,6 +44,9 @@ test('legal, health, support, beta, and reset routes are public without overmatc
     '/support',
   ]) {
     assert.equal(isPublicBetaPublicRoute(route), true, route);
+  }
+  for (const protectedRoute of ['/app', '/app/settings', '/log', '/coach/dashboard', '/guardian', '/login-settings']) {
+    assert.equal(isPublicBetaPublicRoute(protectedRoute), false, protectedRoute);
   }
   assert.equal(isPublicBetaPublicRoute('/profile'), false);
   assert.equal(isPublicBetaPublicRoute('/privacy-settings'), false);

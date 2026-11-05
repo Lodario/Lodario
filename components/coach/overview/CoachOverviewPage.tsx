@@ -19,7 +19,7 @@ interface SparklineProps {
 
 function Sparkline({ points }: SparklineProps) {
   if (points.length === 0) {
-    return <div className="h-16 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)]" />;
+    return <div className="h-16 rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)]" />;
   }
 
   const max = Math.max(...points);
@@ -41,12 +41,12 @@ function Sparkline({ points }: SparklineProps) {
     <svg viewBox={`0 0 ${width} ${height}`} className="h-16 w-full" preserveAspectRatio="none" aria-hidden>
       <defs>
         <linearGradient id="overviewTrendFill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="rgba(255,255,255,0.12)" />
-          <stop offset="100%" stopColor="rgba(255,255,255,0.01)" />
+          <stop offset="0%" stopColor="rgba(var(--design-neutral-rgb,255,255,255),0.12)" />
+          <stop offset="100%" stopColor="rgba(var(--design-neutral-rgb,255,255,255),0.01)" />
         </linearGradient>
       </defs>
       <path d={areaPath} fill="url(#overviewTrendFill)" />
-      <path d={path} fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" />
+      <path d={path} fill="none" stroke="var(--design-chart-muted,#9ca3af)" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -61,7 +61,7 @@ function TrendCard({ trend }: { trend: OverviewTrend }) {
           <p className="text-[11px] uppercase tracking-wide text-gray-400">{trend.label}</p>
           <p className={`mt-1 text-lg font-bold ${trend.toneClass}`}>{trend.latest}</p>
         </div>
-        <span className="rounded-md border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-[11px] font-semibold text-gray-200">
+        <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.15)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-[11px] font-semibold text-gray-200">
           {trendDirection}
         </span>
       </div>
@@ -117,8 +117,8 @@ function DailyWellnessDropdown({
       </button>
 
       {open ? (
-        <div className="absolute left-0 right-0 z-30 mt-2 max-h-[min(24rem,70vh)] overflow-hidden rounded-xl border border-[rgba(255,255,255,0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] shadow-[0_16px_32px_rgba(0,0,0,0.38)] sm:left-auto sm:right-0 sm:w-80">
-          <div className="border-b border-[rgba(255,255,255,0.08)] p-2">
+        <div className="absolute left-0 right-0 z-30 mt-2 max-h-[min(24rem,70vh)] overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] shadow-[0_16px_32px_rgba(0,0,0,0.38)] sm:left-auto sm:right-0 sm:w-80">
+          <div className="border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] p-2">
             <div className="grid grid-cols-2 gap-1.5">
               <button
                 type="button"
@@ -126,7 +126,7 @@ function DailyWellnessDropdown({
                 className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
                   selectedTab === 'completed'
                     ? 'border border-[rgba(var(--status-green-rgb),0.35)] bg-[rgba(var(--status-green-rgb),0.12)] text-[var(--status-green)]'
-                    : 'border border-transparent text-gray-300 hover:bg-[rgba(255,255,255,0.06)]'
+                    : 'border border-transparent text-gray-300 hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)]'
                 }`}
               >
                 <CheckCircle2 size={13} />
@@ -138,7 +138,7 @@ function DailyWellnessDropdown({
                 className={`flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wide transition-colors ${
                   selectedTab === 'incomplete'
                     ? 'border border-[rgba(255,146,43,0.35)] bg-[rgba(255,146,43,0.12)] text-[var(--status-orange)]'
-                    : 'border border-transparent text-gray-300 hover:bg-[rgba(255,255,255,0.06)]'
+                    : 'border border-transparent text-gray-300 hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)]'
                 }`}
               >
                 <XCircle size={13} />
@@ -149,11 +149,11 @@ function DailyWellnessDropdown({
 
           <div className="max-h-72 overflow-y-auto p-2">
             {isLoading ? (
-              <p className="rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] px-3 py-3 text-sm text-gray-300">
+              <p className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-3 py-3 text-sm text-gray-300">
                 Checking today&apos;s wellness...
               </p>
             ) : visiblePlayers.length === 0 ? (
-              <p className="rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] px-3 py-3 text-sm text-gray-300">
+              <p className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-3 py-3 text-sm text-gray-300">
                 {emptyLabel}
               </p>
             ) : (
@@ -161,7 +161,7 @@ function DailyWellnessDropdown({
                 {visiblePlayers.map((player) => (
                   <li
                     key={player.playerId}
-                    className="flex items-center justify-between gap-3 rounded-lg border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.035)] px-3 py-2"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.035)] px-3 py-2"
                   >
                     <span className="truncate text-sm font-medium text-white">{player.playerName}</span>
                     {selectedTab === 'completed' ? (
@@ -206,10 +206,10 @@ export function CoachOverviewPage() {
             {isLoading ? <p className="mt-2 text-xs text-gray-400">Loading team overview data...</p> : null}
             {error ? <p className="mt-2 text-xs text-[var(--status-red)]">Unable to load overview data: {error}</p> : null}
             <div className="mt-4 flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-2.5 py-1 font-semibold uppercase tracking-wide text-gray-200">
+              <span className="rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2.5 py-1 font-semibold uppercase tracking-wide text-gray-200">
                 {selectedTeam.code}
               </span>
-              <span className="rounded-full border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.04)] px-2.5 py-1 font-medium text-gray-300">
+              <span className="rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2.5 py-1 font-medium text-gray-300">
                 {overviewData.summary.playerCount} players
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium text-gray-200">
@@ -270,7 +270,7 @@ export function CoachOverviewPage() {
           </div>
 
           {overviewData.playersNeedingAttention.length === 0 ? (
-            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-4 py-5">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-4 py-5">
               <p className="text-sm text-gray-300">No players are currently flagged.</p>
 
             </div>
@@ -279,7 +279,7 @@ export function CoachOverviewPage() {
               {overviewData.playersNeedingAttention.map((player) => (
                 <article
                   key={player.playerId}
-                  className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3 sm:px-4"
+                  className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3 sm:px-4"
                 >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
@@ -289,7 +289,7 @@ export function CoachOverviewPage() {
 
                     <div className="flex items-center gap-2">
                       {player.scoreValue == null ? null : (
-                        <span className="rounded-md border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+                        <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
                           {player.scoreLabel}: {player.scoreValue}
                         </span>
                       )}
@@ -329,7 +329,7 @@ export function CoachOverviewPage() {
           </div>
 
           {overviewData.upcomingActivities.length === 0 ? (
-            <div className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-4 py-5">
+            <div className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-4 py-5">
               <p className="text-sm text-gray-300">No upcoming activities yet.</p>
               <p className="mt-2 text-xs text-gray-500">Add team training, games, gym blocks, or tasks from the calendar.</p>
             </div>
@@ -338,7 +338,7 @@ export function CoachOverviewPage() {
               {overviewData.upcomingActivities.map((activity) => (
                 <article
                   key={activity.id}
-                  className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3"
+                  className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -364,7 +364,7 @@ export function CoachOverviewPage() {
                           Attendance
                         </button>
                       ) : (
-                        <span className="rounded-full border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-200">
+                        <span className="rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.15)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-200">
                           {activity.kind}
                         </span>
                       )}

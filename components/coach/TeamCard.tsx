@@ -48,7 +48,7 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
 
   const cardStateClasses = selected
     ? 'border-[rgba(var(--accent-primary-rgb),0.45)] bg-[rgba(var(--accent-primary-rgb),0.09)] shadow-[0_10px_24px_rgba(var(--accent-primary-rgb),0.14)]'
-    : 'hover:border-[rgba(255,255,255,0.2)] hover:bg-[rgba(var(--surface-elevated-rgb),0.92)]';
+    : 'hover:border-[rgba(var(--design-neutral-rgb,255,255,255),0.2)] hover:bg-[rgba(var(--surface-elevated-rgb),0.92)]';
 
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -107,7 +107,7 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
     <article className={`glass-card w-full p-5 text-left transition-all duration-200 sm:p-6 ${cardStateClasses}`}>
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.06)] text-sm font-bold text-white">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.2)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] text-sm font-bold text-white">
             {getTeamAvatarLabel(team)}
           </div>
           <div>
@@ -123,12 +123,12 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
             type="button"
             aria-label="Team actions"
             onClick={() => setIsMenuOpen((current) => !current)}
-            className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] p-1 text-gray-300 transition-colors hover:bg-[rgba(255,255,255,0.1)] hover:text-white"
+            className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1 text-gray-300 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] hover:text-white"
           >
             <MoreVertical size={14} />
           </button>
           {isMenuOpen ? (
-            <div className="absolute right-0 top-8 z-20 min-w-[140px] rounded-lg border border-[rgba(255,255,255,0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] p-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
+            <div className="absolute right-0 top-8 z-20 min-w-[140px] rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] p-1.5 shadow-[0_10px_24px_rgba(0,0,0,0.35)]">
               <button
                 type="button"
                 onClick={() => {
@@ -138,7 +138,7 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
                   setIsEditing(true);
                   setIsMenuOpen(false);
                 }}
-                className="w-full rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-gray-200 transition-colors hover:bg-[rgba(255,255,255,0.08)]"
+                className="w-full rounded-md px-2.5 py-1.5 text-left text-xs font-semibold text-gray-200 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]"
               >
                 Edit Team
               </button>
@@ -160,25 +160,25 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
       <dl className="space-y-2">
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="text-gray-300">Players</dt>
-          <dd className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+          <dd className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
             {averages.players}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="text-gray-300">Avg age</dt>
-          <dd className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+          <dd className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
             {averages.averageAge == null ? '--' : `${averages.averageAge.toFixed(1)}y`}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="text-gray-300">Avg height</dt>
-          <dd className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+          <dd className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
             {averages.averageHeightCm == null ? '--' : `${averages.averageHeightCm.toFixed(0)} cm`}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="text-gray-300">Avg weight</dt>
-          <dd className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+          <dd className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
             {averages.averageWeightKg == null ? '--' : `${averages.averageWeightKg.toFixed(0)} kg`}
           </dd>
         </div>
@@ -202,7 +202,7 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
         <button
           type="button"
           onClick={() => onSelect(team.id)}
-          className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+          className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.1)]"
         >
           {selected ? 'Selected' : 'Select Team'}
         </button>
@@ -216,14 +216,14 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
             onChange={(event) => setDraftName(event.target.value)}
             placeholder="Team name"
             required
-            className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+            className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
           />
           <input
             type="text"
             value={draftCode}
             onChange={(event) => setDraftCode(event.target.value.toUpperCase())}
             placeholder="Invite code"
-            className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm uppercase text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+            className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm uppercase text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
           />
           <div className="flex items-center gap-2">
             <button
@@ -241,7 +241,7 @@ export function TeamCard({ team, averages, selected, onSelect, onUpdateTeam, onD
                 setIsEditing(false);
                 setActionError(null);
               }}
-              className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+              className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.1)]"
             >
               Cancel
             </button>

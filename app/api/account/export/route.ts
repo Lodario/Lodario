@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { NextRequest, NextResponse } from 'next/server';
 import { calculatePlayerReadinessForDate } from '@/lib/readiness';
 import { generateRecommendation } from '@/lib/recommendations';
+import { getTrainingBodyAreas } from '@/lib/session-types';
 import type {
   CalendarEvent,
   InjuryRecord,
@@ -11,6 +12,7 @@ import type {
 } from '@/lib/types';
 import { getSafeConfigurationMessage, getSupabaseServerConfig } from '@/lib/env/server';
 import { createRequestId, safeServerError } from '@/lib/server/request';
+import { isSameOrigin } from '@/lib/server/request-origin';
 
 export const runtime = 'nodejs';
 
@@ -32,11 +34,6 @@ function isRateLimited(key: string): boolean {
   }
   current.count += 1;
   return current.count > MAX_REQUESTS;
-}
-
-function isSameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get('origin');
-  return !origin || origin === new URL(request.url).origin;
 }
 
 function toWellnessLog(row: Record<string, unknown>): WellnessLog {
@@ -67,6 +64,7 @@ function toTrainingLog(row: Record<string, unknown>): TrainingLog {
     intensity: Number(row.intensity ?? 0),
     sprinting: String(row.sprinting ?? 'no') as TrainingLog['sprinting'],
     performance: row.performance == null ? undefined : Number(row.performance),
+    bodyAreas: getTrainingBodyAreas(String(row.session_type) as TrainingLog['sessionType'], row.body_areas),
     painActive: row.pain_active === true,
     painLevel: row.pain_level == null ? undefined : Number(row.pain_level),
     painNotes: typeof row.pain_notes === 'string' ? row.pain_notes : undefined,

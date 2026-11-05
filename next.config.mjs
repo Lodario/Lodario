@@ -2,12 +2,19 @@ import withSerwistInit from "@serwist/next";
 import { fileURLToPath } from "node:url";
 
 const withSerwist = withSerwistInit({
-  disable: process.env.LODARIO_SIGNUP_PREVIEW === '1' && process.env.NODE_ENV !== 'production',
+  // Development routes change on demand; a cached worker can serve stale chunks.
+  disable: process.env.NODE_ENV !== 'production',
   swSrc: "app/sw.ts",
   swDest: "public/sw.js",
 });
 
 /** @type {import('next').NextConfig} */
-const nextConfig = { outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)) };
+const nextConfig = {
+  outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
+  webpack(config) {
+    if (process.env.LODARIO_DISABLE_BUILD_CACHE === '1') config.cache = false;
+    return config;
+  },
+};
 
 export default withSerwist(nextConfig);

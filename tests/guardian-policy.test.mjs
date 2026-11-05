@@ -9,7 +9,7 @@ import {
 import { isRouteWithinPrefix, resolveDefaultRoleRoute } from '../lib/roleRouting.mjs';
 
 test('account roles route to their existing protected application areas', () => {
-  assert.equal(resolveDefaultRoleRoute('player'), '/');
+  assert.equal(resolveDefaultRoleRoute('player'), '/app');
   assert.equal(resolveDefaultRoleRoute('coach'), '/coach/dashboard');
   assert.equal(resolveDefaultRoleRoute('guardian'), '/guardian');
   assert.equal(isRouteWithinPrefix('/guardian/children/player-a', '/guardian'), true);

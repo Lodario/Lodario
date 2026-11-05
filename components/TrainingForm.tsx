@@ -1,32 +1,62 @@
 'use client';
 
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { ChevronDown, Dumbbell, Pencil } from 'lucide-react';
 import { useData } from '../lib/DataContext';
 import { Rating } from './logging/Rating';
+import { BodyAreaSelector } from './logging/BodyAreaSelector';
+import { SESSION_LABELS as sessionLabels, SESSION_CONTEXT, getTrainingBodyAreas, isConditioningSessionType } from '../lib/session-types';
 import { PainPanel } from './logging/PainPanel';
-import { TrainingLog, SESSION_TYPES, SessionType, SprintingOption } from '../lib/types';
+import { TrainingLog, SESSION_TYPES, SessionType, SprintingOption, TrainingBodyArea } from '../lib/types';
 import { isAutomaticInjuryPainLevel } from '../lib/injury-status';
 import { v4 as uuidv4 } from 'uuid';
+import { getLoggableOccurrences, getPlayerOccurrences, type PlayerOccurrence } from '../lib/calendar/playerOccurrences';
+import { getPreviousPain } from '../lib/previousPain';
+import { format } from 'date-fns';
+import { PUBLIC_BETA_FEATURES } from '../lib/betaScope.mjs';
 
 interface TrainingFormProps {
-  onSaved: () => void;
+  onSaved: (date?: string) => void;
+  onDateChange?: (date: string) => void;
   selectedDate: string;
   initialValues?: Partial<TrainingLog>;
   calendarTitle?: string;
   calendarTime?: string;
 }
 
-const sessionLabels: Record<SessionType, string> = {
-  Solo: 'Solo training', Partner: 'Partner training', Team: 'Team training', Match: 'Match',
-  Cardio: 'Cardio', HIIT: 'HIIT', Gym: 'Gym', Other: 'Other activity',
-};
 const defaultPerformanceEnabled = (type: SessionType) => type === 'Team' || type === 'Match';
+const eventSelectionEnabled = PUBLIC_BETA_FEATURES.trainingEventSelection;
 
-export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTitle, calendarTime }: TrainingFormProps) {
-  const { saveTrainingLog } = useData();
+export function TrainingForm({ onSaved, onDateChange, selectedDate, initialValues, calendarTitle, calendarTime }: TrainingFormProps) {
+  const { saveTrainingLog, calendarEvents, customEventTypes, trainingLogs, wellnessLogs } = useData();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    if (!eventSelectionEnabled) return;
+    const timer = window.setInterval(() => setNow(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+  const [eventMenuOpen, setEventMenuOpen] = useState(false);
+  const eventMenuId = useId();
+  const [eventKey, setEventKey] = useState(initialValues?.calendarEventId ? `${initialValues.calendarEventId}:${initialValues.calendarEventDate || selectedDate}` : '');
+  const [pickedEvent, setPickedEvent] = useState<PlayerOccurrence | undefined>();
+  const initialOccurrence = useMemo(() => initialValues?.calendarEventId
+    ? getPlayerOccurrences(calendarEvents, customEventTypes, initialValues.calendarEventDate || selectedDate).find(item => item.event.id === initialValues.calendarEventId)
+    : undefined, [calendarEvents, customEventTypes, initialValues?.calendarEventId, initialValues?.calendarEventDate, selectedDate]);
+  const eventOptions = useMemo(() => {
+    if (!eventSelectionEnabled) return [];
+    const options = getLoggableOccurrences(calendarEvents, customEventTypes, trainingLogs.filter(log => log.id !== initialValues?.id), now);
+    // Keep the log's current occurrence selectable even after its logging window.
+    if (initialOccurrence && !options.some(item => item.key === initialOccurrence.key)) options.push(initialOccurrence);
+    return options.sort((a, b) => a.start.getTime() - b.start.getTime());
+  }, [calendarEvents, customEventTypes, trainingLogs, initialValues?.id, initialOccurrence, now]);
+  const selectedEvent = eventOptions.find(item => item.key === eventKey) || (pickedEvent?.key === eventKey ? pickedEvent : undefined) || (initialOccurrence?.key === eventKey ? initialOccurrence : undefined);
+  const previousPain = getPreviousPain(selectedEvent?.date || selectedDate, wellnessLogs, trainingLogs, { includeToday: true, excludeId: initialValues?.id });
   const [sessionType, setSessionType] = useState<SessionType>(initialValues?.sessionType || 'Team');
   const [duration, setDuration] = useState(initialValues?.duration ? String(initialValues.duration) : '');
+  const [bodyAreas, setBodyAreas] = useState<TrainingBodyArea[]>([]);
+  const logDate = selectedEvent?.date || initialValues?.date || selectedDate;
+  useEffect(() => { onDateChange?.(logDate); }, [logDate, onDateChange]);
+  const changeSessionType = (type: SessionType) => { setSessionType(type); setPerformanceEnabled(defaultPerformanceEnabled(type)); if (!isConditioningSessionType(type)) setBodyAreas([]); };
   const [distance, setDistance] = useState('');
   const [intensity, setIntensity] = useState(7);
   const [sprinting, setSprinting] = useState<SprintingOption>('no');
@@ -43,11 +73,12 @@ export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTit
   const isEditing = !!initialValues?.id;
   const painActive = painLevel > 0;
   const isInjury = painActive && (manualInjury || isAutomaticInjuryPainLevel(painLevel));
-  const hasCalendarContext = !!(calendarTitle || calendarTime) && sessionType === initialValues?.sessionType;
+  const hasCalendarContext = !!(calendarTitle || calendarTime) && sessionType === initialValues?.sessionType && (!initialValues?.calendarEventId || !!eventKey);
 
   useEffect(() => {
     const nextType = initialValues?.sessionType || 'Team';
     setSessionType(nextType);
+    setBodyAreas(getTrainingBodyAreas(nextType, initialValues?.bodyAreas));
     setDuration(initialValues?.duration && initialValues.duration > 0 ? String(initialValues.duration) : '');
     setDistance(initialValues?.distance != null ? String(initialValues.distance) : '');
     setIntensity(initialValues?.intensity ?? 7);
@@ -58,6 +89,8 @@ export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTit
     setPainNotes(initialValues?.painNotes || '');
     setManualInjury(initialValues?.isInjury ?? false);
     setNotes(initialValues?.notes || '');
+    setEventKey(initialValues?.calendarEventId ? `${initialValues.calendarEventId}:${initialValues.calendarEventDate || selectedDate}` : '');
+    setPickedEvent(undefined);
   }, [initialValues, selectedDate]);
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -75,7 +108,11 @@ export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTit
       return;
     }
     const log: TrainingLog = {
-      id: initialValues?.id || uuidv4(), date: initialValues?.date || selectedDate,
+      id: initialValues?.id || uuidv4(), date: selectedEvent?.date || initialValues?.date || selectedDate,
+      calendarEventId: eventKey ? selectedEvent?.event.id || initialValues?.calendarEventId : undefined,
+      calendarEventDate: eventKey ? selectedEvent?.date || initialValues?.calendarEventDate : undefined,
+      createdAt: initialValues?.createdAt || new Date().toISOString(),
+      bodyAreas: getTrainingBodyAreas(sessionType, bodyAreas),
       sessionType, duration: durationNum, distance: distanceNum, intensity, sprinting,
       performance: performanceEnabled ? performance : undefined,
       painActive, painLevel, painNotes: painActive ? painNotes : undefined, isInjury, notes,
@@ -83,9 +120,10 @@ export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTit
     setSaving(true);
     try {
       await saveTrainingLog(log);
-      onSaved();
-    } catch {
-      setError('Your session could not be saved. Please try again.');
+      onSaved(log.date);
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && ['BODY_AREAS_UNAVAILABLE', 'SESSION_ALREADY_LOGGED'].includes(String(error.code))) setError(error.message);
+      else setError('Your session could not be saved. Please try again.');
     } finally {
       setSaving(false);
     }
@@ -95,16 +133,25 @@ export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTit
     <form onSubmit={handleSubmit} className="log-form">
       <fieldset disabled={saving} className="log-form-fields">
         <section className="log-card log-session-card">
-          <button type="button" className="log-session-toggle" aria-expanded={typeMenuOpen} aria-controls={typeMenuId} aria-label="Select session type" onClick={() => setTypeMenuOpen(value => !value)}>
+          <div className="log-session-heading">
             <Dumbbell size={30} />
-            <span><strong>{hasCalendarContext && calendarTitle ? calendarTitle : sessionLabels[sessionType]}</strong>{hasCalendarContext && <small>From your calendar</small>}</span>
-            <span className="log-event-type-label">Event type</span>
-            <ChevronDown size={21} className={typeMenuOpen ? 'is-open' : ''} />
-          </button>
+            <div className="log-session-title"><strong>{selectedEvent?.title || (hasCalendarContext && calendarTitle ? calendarTitle : sessionLabels[sessionType])}</strong>{selectedEvent ? <small>{format(selectedEvent.start, 'EEE, MMM d')} · {selectedEvent.startTime}</small> : hasCalendarContext && <small>From your calendar</small>}</div>
+            <div className="log-session-selectors">
+              {eventSelectionEnabled && <button type="button" className="log-event-select" aria-expanded={eventMenuOpen} aria-controls={eventMenuId} aria-label="Select calendar event" onClick={() => { setEventMenuOpen(value => !value); setTypeMenuOpen(false); }}><span>Select event</span><ChevronDown size={18} className={eventMenuOpen ? 'is-open' : ''} /></button>}
+              <button type="button" className="log-type-select" aria-expanded={typeMenuOpen} aria-controls={typeMenuId} aria-label="Select session type" title={`Current type: ${sessionLabels[sessionType]}`} onClick={() => { setTypeMenuOpen(value => !value); setEventMenuOpen(false); }}><span>Event type</span><ChevronDown size={18} className={typeMenuOpen ? 'is-open' : ''} /></button>
+            </div>
+          </div>
+          {eventSelectionEnabled && <div id={eventMenuId} hidden={!eventMenuOpen} className="log-calendar-event-menu" role="group" aria-label="Recent and upcoming events">
+            <button type="button" aria-pressed={!eventKey} onClick={() => { setEventKey(''); setEventMenuOpen(false); }}>Unscheduled session</button>
+            {eventOptions.map(item => <button key={item.key} type="button" aria-pressed={item.key === eventKey} onClick={() => {
+              setEventKey(item.key); setPickedEvent(item); changeSessionType(item.sessionType); setDuration(String(item.duration)); setPerformanceEnabled(defaultPerformanceEnabled(item.sessionType)); setEventMenuOpen(false);
+            }}><strong>{item.title}</strong><small>{format(item.start, 'EEE, MMM d')} · {item.startTime} · {item.duration} min</small></button>)}
+            {!eventOptions.length && <p>No unlogged activities in the past 24 hours or starting in the next hour.</p>}
+          </div>}
           <div id={typeMenuId} hidden={!typeMenuOpen} className="log-session-menu" role="group" aria-label="Session type">
             {SESSION_TYPES.map(type => <button key={type} type="button" aria-pressed={sessionType === type} onClick={() => {
-              setSessionType(type); setPerformanceEnabled(defaultPerformanceEnabled(type)); setTypeMenuOpen(false);
-            }}>{sessionLabels[type]}</button>)}
+              changeSessionType(type); setTypeMenuOpen(false);
+            }}><span>{sessionLabels[type]}</span>{SESSION_CONTEXT[type] && <small className="log-session-context">{SESSION_CONTEXT[type]}</small>}</button>)}
           </div>
           <label htmlFor="training-duration" className="log-duration-label">Actual duration</label>
           <div className="log-duration-options">
@@ -122,6 +169,7 @@ export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTit
           {performanceEnabled ? <Rating label="How was your performance?" value={performance} onChange={setPerformance} color="#ff4d78" numbered lowLabel="Poor" highLabel="Excellent" />
             : <div className="log-performance-off"><h2>How was your performance?</h2><p>No performance rating recorded</p></div>}
         </section>
+        {isConditioningSessionType(sessionType) && <section className="log-card log-body-area-card" aria-label="Trained body areas"><BodyAreaSelector value={bodyAreas} onChange={setBodyAreas} /></section>}
         <section className="log-card log-sprinting-card">
           <h2>Sprinting</h2>
           <div className="log-sprinting-options" role="group" aria-label="Sprinting">
@@ -130,7 +178,7 @@ export function TrainingForm({ onSaved, selectedDate, initialValues, calendarTit
             ))}
           </div>
         </section>
-        <PainPanel level={painLevel} onLevelChange={setPainLevel} notes={painNotes} onNotesChange={setPainNotes} injury={manualInjury} onInjuryChange={setManualInjury} />
+        <PainPanel key={initialValues?.id || selectedEvent?.date || selectedDate} previousPain={isEditing ? undefined : previousPain} level={painLevel} onLevelChange={setPainLevel} notes={painNotes} onNotesChange={setPainNotes} injury={manualInjury} onInjuryChange={setManualInjury} />
         {error && <p className="log-error" role="alert">{error}</p>}
         <button type="submit" className="log-save-button">{saving ? 'Saving…' : isEditing ? 'Update session' : 'Save session'}</button>
         <details className="log-extra-details" open={notes || distance ? true : undefined}>

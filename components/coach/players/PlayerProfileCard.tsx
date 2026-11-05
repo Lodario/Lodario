@@ -20,7 +20,7 @@ export function PlayerProfileCard({ player, teamName }: PlayerProfileCardProps) 
       <p className="text-xs font-semibold uppercase tracking-wider text-gray-400">Selected Player</p>
 
       <div className="mt-4 flex items-center gap-3">
-        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.06)] text-lg font-bold text-white">
+        <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.2)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] text-lg font-bold text-white">
           {getInitials(player.name)}
         </div>
         <div>
@@ -43,19 +43,19 @@ export function PlayerProfileCard({ player, teamName }: PlayerProfileCardProps) 
       <dl className="mt-5 space-y-2">
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="text-gray-300">Age</dt>
-          <dd className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+          <dd className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
             {ageLabel}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="text-gray-300">Height</dt>
-          <dd className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+          <dd className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
             {heightLabel}
           </dd>
         </div>
         <div className="flex items-center justify-between gap-3 text-sm">
           <dt className="text-gray-300">Weight</dt>
-          <dd className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] px-2 py-0.5 text-xs font-semibold text-white">
+          <dd className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
             {weightLabel}
           </dd>
         </div>

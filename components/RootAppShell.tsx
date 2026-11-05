@@ -1,10 +1,13 @@
 'use client';
 
 import React from 'react';
+import { CoachThemeProvider } from '@/components/coach/CoachThemeProvider';
 import { usePathname } from 'next/navigation';
 import { AuthGate } from '@/components/AuthGate';
 import { DataProvider } from '@/lib/DataContext';
 import { BottomNav } from '@/components/BottomNav';
+import { PlayerSwipeNavigation } from '@/components/PlayerSwipeNavigation';
+import { SystemBarFades } from '@/components/SystemBarFades';
 import { OfflineBanner } from '@/components/OfflineBanner';
 import { OnboardingGate } from '@/components/OnboardingGate';
 import { PublicBetaAgeGate } from '@/components/PublicBetaAgeGate';
@@ -23,12 +26,14 @@ interface RootAppShellProps {
 
 export function RootAppShell({ children }: RootAppShellProps) {
   const pathname = usePathname();
+  // Signup owns its age/consent gates and checks them before any sporting-data access.
+  if (pathname === '/player-signup') return <>{children}</>;
   const disabledRoute = getPublicBetaDisabledRouteRule(pathname);
   const publicRoute = isPublicBetaPublicRoute(pathname)
     || (PUBLIC_BETA_FEATURES.guardianAndMinorAccounts && pathname.startsWith('/guardian/invite/'));
   const coachRoute = isCoachRoute(pathname);
   const guardianRoute = isGuardianRoute(pathname);
-  const loggingRoute = pathname === '/log/wellness' || pathname === '/log/training';
+  const navigationRoute = ['/app', '/log', '/calendar', '/analytics'].includes(pathname);
 
   if (disabledRoute) {
     return null;
@@ -47,9 +52,9 @@ export function RootAppShell({ children }: RootAppShellProps) {
       <AuthGate requiredRole="coach">
         <PublicBetaAgeGate>
           <RequiredConsentGate>
-            <div className="min-h-screen bg-[var(--background)]">
+            <CoachThemeProvider>
               {children}
-            </div>
+            </CoachThemeProvider>
           </RequiredConsentGate>
         </PublicBetaAgeGate>
       </AuthGate>
@@ -74,12 +79,14 @@ export function RootAppShell({ children }: RootAppShellProps) {
         <RequiredConsentGate>
           <DataProvider>
             <OnboardingGate>
-              <div className="player-app-shell max-w-md mx-auto min-h-screen relative shadow-2xl bg-[var(--background)] overflow-hidden flex flex-col">
+              <div className={`player-app-shell max-w-md mx-auto min-h-screen relative overflow-hidden flex flex-col ${pathname.startsWith('/profile') ? 'player-profile-shell' : ''}`}>
                 <OfflineBanner />
-                <main data-page-scroll className={`flex-1 overflow-y-auto ${loggingRoute ? '' : 'pb-24'}`}>
+                <PlayerSwipeNavigation />
+                <main data-page-scroll className={`flex-1 overflow-y-auto ${navigationRoute ? 'pb-24' : ''}`}>
                   {children}
                 </main>
-                {!loggingRoute && <BottomNav />}
+                {navigationRoute && <BottomNav />}
+                <SystemBarFades />
               </div>
             </OnboardingGate>
           </DataProvider>

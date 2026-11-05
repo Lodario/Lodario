@@ -1,5 +1,6 @@
 'use client';
 
+import { defaultCoachEventTypes } from '@/lib/coach/calendarAppearance';
 import { parseISO } from 'date-fns';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Pencil, Trash2 } from 'lucide-react';
@@ -56,17 +57,6 @@ interface CalendarFormState {
 }
 
 const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const defaultCoachEventTypes = [
-  { id: 'training', name: 'Training', color: '#22c55e', isActivity: true },
-  { id: 'game', name: 'Game', color: '#ff6b6b', isActivity: true },
-  { id: 'cardio', name: 'Cardio', color: '#38bdf8', isActivity: true },
-  { id: 'hiit', name: 'HIIT', color: '#f97316', isActivity: true },
-  { id: 'gym', name: 'Gym', color: '#845ef7', isActivity: true },
-  { id: 'recovery', name: 'Recovery', color: '#38bdf8', isActivity: true },
-  { id: 'solo', name: 'Solo', color: '#ffd43b', isActivity: true },
-  { id: 'meeting', name: 'Meeting', color: '#adb5bd', isActivity: false },
-  { id: 'other', name: 'Other', color: '#adb5bd', isActivity: false },
-] as const;
 
 function isMissingCalendarDescriptionError(error: { message?: string | null; details?: string | null } | null | undefined): boolean {
   const message = `${error?.message ?? ''} ${error?.details ?? ''}`.toLowerCase();
@@ -708,7 +698,7 @@ export function CoachCalendarPage() {
                 value={form.title}
                 onChange={(event) => setForm((previous) => ({ ...previous, title: event.target.value }))}
                 placeholder="e.g. Team Tactical Primer"
-                className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white placeholder:text-gray-500"
+                className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white placeholder:text-gray-500"
               />
             </label>
 
@@ -729,7 +719,7 @@ export function CoachCalendarPage() {
                       className={`rounded-lg px-3 py-2 text-xs font-bold transition-all border ${
                         form.eventType === type.id
                           ? 'border-transparent text-black'
-                          : 'border-[rgba(255,255,255,0.1)] text-gray-300'
+                          : 'border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] text-gray-300'
                       }`}
                       style={form.eventType === type.id ? { backgroundColor: type.color } : undefined}
                     >
@@ -739,19 +729,19 @@ export function CoachCalendarPage() {
                   <button
                     type="button"
                     onClick={startCreateType}
-                    className="px-3 py-2 rounded-lg text-xs font-bold transition-all border border-dashed border-[rgba(255,255,255,0.3)] text-gray-300 flex items-center"
+                    className="px-3 py-2 rounded-lg text-xs font-bold transition-all border border-dashed border-[rgba(var(--design-neutral-rgb,255,255,255),0.3)] text-gray-300 flex items-center"
                   >
                     <Plus size={14} className="mr-1" /> New
                   </button>
                 </div>
               ) : (
-                <div className="mt-2 p-3 bg-[rgba(255,255,255,0.05)] rounded-xl border border-[var(--accent-secondary)] animate-fade-in">
+                <div className="mt-2 p-3 bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] rounded-xl border border-[var(--accent-secondary)] animate-fade-in">
                   <input
                     type="text"
                     value={newTypeName}
                     onChange={(event) => setNewTypeName(event.target.value)}
                     placeholder="Custom Type Name"
-                    className="w-full bg-transparent border-b border-[rgba(255,255,255,0.1)] pb-2 mb-3 text-white text-sm focus:outline-none"
+                    className="w-full bg-transparent border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] pb-2 mb-3 text-white text-sm focus:outline-none"
                   />
 
                   <div className="flex items-center justify-between mb-3">
@@ -813,7 +803,7 @@ export function CoachCalendarPage() {
                     <button
                       type="button"
                       onClick={() => startEditType(actionTypeId)}
-                      className="flex-1 py-2 rounded-lg text-xs font-bold bg-[rgba(255,255,255,0.08)] text-white flex items-center justify-center transition-transform active:scale-95"
+                      className="flex-1 py-2 rounded-lg text-xs font-bold bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] text-white flex items-center justify-center transition-transform active:scale-95"
                     >
                       <Pencil size={14} className="mr-1.5" /> Edit
                     </button>
@@ -827,7 +817,7 @@ export function CoachCalendarPage() {
                     <button
                       type="button"
                       onClick={() => setActionTypeId(null)}
-                      className="px-4 py-2 rounded-lg text-xs font-medium text-gray-400 bg-[rgba(255,255,255,0.05)] hover:text-white"
+                      className="px-4 py-2 rounded-lg text-xs font-medium text-gray-400 bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] hover:text-white"
                     >
                       Cancel
                     </button>
@@ -848,7 +838,7 @@ export function CoachCalendarPage() {
                       className={`rounded-lg px-2 py-2 text-xs font-semibold transition-colors ${
                         form.anticipatedIntensity === level
                           ? 'bg-[var(--accent-primary)] text-black'
-                          : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                          : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                       }`}
                     >
                       {level}
@@ -865,7 +855,7 @@ export function CoachCalendarPage() {
                 onChange={(event) => setForm((previous) => ({ ...previous, description: event.target.value }))}
                 rows={3}
                 placeholder="Session details, outcomes, and completion guidance."
-                className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white placeholder:text-gray-500"
+                className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white placeholder:text-gray-500"
               />
             </label>
 
@@ -878,7 +868,7 @@ export function CoachCalendarPage() {
                       type="date"
                       value={form.startDate}
                       onChange={(event) => setForm((previous) => ({ ...previous, startDate: event.target.value }))}
-                      className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+                      className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
                     />
                   </label>
                   <label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -887,7 +877,7 @@ export function CoachCalendarPage() {
                       type="date"
                       value={form.endDate}
                       onChange={(event) => setForm((previous) => ({ ...previous, endDate: event.target.value }))}
-                      className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+                      className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
                     />
                   </label>
                 </div>
@@ -898,7 +888,7 @@ export function CoachCalendarPage() {
                       type="time"
                       value={form.startTime}
                       onChange={(event) => setForm((previous) => ({ ...previous, startTime: event.target.value }))}
-                      className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                      className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                     />
                   </label>
                   <label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -907,7 +897,7 @@ export function CoachCalendarPage() {
                       type="time"
                       value={form.endTime}
                       onChange={(event) => setForm((previous) => ({ ...previous, endTime: event.target.value }))}
-                      className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                      className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                     />
                   </label>
                 </div>
@@ -920,7 +910,7 @@ export function CoachCalendarPage() {
                     type="date"
                     value={form.date}
                     onChange={(event) => setForm((previous) => ({ ...previous, date: event.target.value }))}
-                    className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+                    className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
                   />
                 </label>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -930,7 +920,7 @@ export function CoachCalendarPage() {
                       type="time"
                       value={form.startTime}
                       onChange={(event) => setForm((previous) => ({ ...previous, startTime: event.target.value }))}
-                      className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                      className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                     />
                   </label>
                   <label className="text-xs font-semibold uppercase tracking-wider text-gray-400">
@@ -939,7 +929,7 @@ export function CoachCalendarPage() {
                       type="time"
                       value={form.endTime}
                       onChange={(event) => setForm((previous) => ({ ...previous, endTime: event.target.value }))}
-                      className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white"
+                      className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white"
                     />
                   </label>
                 </div>
@@ -957,7 +947,7 @@ export function CoachCalendarPage() {
                     className={`rounded-lg px-2 py-2 text-xs font-semibold capitalize transition-colors ${
                       form.recurrence === recurrence
                         ? 'bg-[var(--accent-secondary)] text-white'
-                        : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                        : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                     }`}
                   >
                     {recurrence === 'none' ? 'Once' : recurrence}
@@ -981,7 +971,7 @@ export function CoachCalendarPage() {
                         className={`rounded-lg px-1 py-2 text-[11px] font-semibold transition-colors ${
                           isSelected
                             ? 'bg-[var(--accent-primary)] text-black'
-                            : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                            : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                         }`}
                       >
                         {label}
@@ -1009,8 +999,8 @@ export function CoachCalendarPage() {
                           isSelected
                             ? 'bg-[var(--accent-primary)] text-black'
                             : isDisabled
-                              ? 'border border-[rgba(255,255,255,0.06)] bg-[rgba(255,255,255,0.02)] text-gray-600'
-                              : 'border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.05)] text-gray-300 hover:text-white'
+                              ? 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.02)] text-gray-600'
+                              : 'border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] text-gray-300 hover:text-white'
                         }`}
                       >
                         {day}
@@ -1034,7 +1024,7 @@ export function CoachCalendarPage() {
                   value={form.recurrenceEndDate}
                   onChange={(event) => setForm((previous) => ({ ...previous, recurrenceEndDate: event.target.value }))}
                   min={form.kind === 'task' ? form.startDate : form.date}
-                  className="mt-1.5 w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-3 text-sm text-white [color-scheme:dark]"
+                  className="mt-1.5 w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-3 text-sm text-white [color-scheme:dark]"
                 />
               </label>
             ) : null}
@@ -1050,12 +1040,12 @@ export function CoachCalendarPage() {
               </p>
             ) : null}
 
-            <div className="space-y-2 border-t border-[rgba(255,255,255,0.08)] pt-4">
+            <div className="space-y-2 border-t border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] pt-4">
               <button
                 type="button"
                 disabled={isSaving}
                 onClick={() => void saveEvent(false)}
-                className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.08)] py-3 text-sm font-semibold text-white transition-colors hover:bg-[rgba(255,255,255,0.12)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] py-3 text-sm font-semibold text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Save as Draft
               </button>
@@ -1065,7 +1055,7 @@ export function CoachCalendarPage() {
                 onClick={() => void saveEvent(true)}
                 className="w-full rounded-xl bg-gradient-to-r from-[var(--accent-primary)] to-[var(--accent-tertiary)] py-3 text-sm font-bold text-black transition-transform active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isSaving ? 'Saving...' : 'Save and Publish'}
+                {isSaving ? 'Saving...' : selectedItem?.isDraft ? 'Publish Draft' : 'Save and Publish'}
               </button>
               {selectedItem ? (
                 <>
@@ -1094,7 +1084,7 @@ export function CoachCalendarPage() {
                   type="button"
                   disabled={isSaving}
                   onClick={resetForm}
-                  className="w-full rounded-xl border border-[rgba(255,255,255,0.14)] bg-transparent py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-300 transition-colors hover:text-white"
+                  className="w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-transparent py-2.5 text-xs font-semibold uppercase tracking-wide text-gray-300 transition-colors hover:text-white"
                 >
                   New Event
                 </button>

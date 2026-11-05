@@ -1,0 +1,82 @@
+/* Shared coach light palette. Layout, typography, framing, shadows, spacing
+   and responsive rules remain unchanged. Dark/player/guardian themes keep defaults. */
+:root:has(.coach-neutral-inversion) {
+  --coach-page: #f0f2f5;
+  --coach-card: #ffffff;
+  --coach-subtle: #f5f7fa;
+  --coach-border: #dfe4eb;
+  --coach-text-primary: #182230;
+  --coach-text-secondary: #526071;
+  --coach-text-muted: #626e7c;
+  --coach-selection-bg: #fff2e8;
+  --coach-selection-border: #e7b68e;
+  --background: var(--coach-page);
+  --foreground: var(--coach-text-primary);
+  --surface-shell: var(--coach-card);
+  --surface-shell-rgb: 255, 255, 255;
+  --surface-card: var(--coach-card);
+  --surface-card-rgb: 255, 255, 255;
+  --surface-elevated: var(--coach-subtle);
+  --surface-elevated-rgb: 245, 247, 250;
+  --card-bg: var(--coach-card);
+  --design-sheet-bg: var(--coach-card);
+  --design-muted-rgb: 98, 110, 124;
+  --design-chart-axis: var(--coach-text-muted);
+  --card-border: var(--coach-border);
+  --design-white-rgb: 24 34 48;
+  --design-neutral-rgb: 53, 71, 91;
+  --design-gray-50-rgb: 16 24 40;
+  --design-gray-100-rgb: 24 34 48;
+  --design-gray-200-rgb: 52 64 84;
+  --design-gray-300-rgb: 70 84 103;
+  --design-gray-400-rgb: 82 96 113;
+  --design-gray-500-rgb: 98 110 124;
+  --design-gray-600-rgb: 98 110 124;
+  --design-chart-label: var(--coach-text-secondary);
+  --design-chart-muted: var(--coach-text-muted);
+}
+
+.coach-neutral-inversion .coach-dashboard .glass-card {
+  background-color: var(--coach-card);
+  border-color: var(--coach-border);
+}
+.coach-neutral-inversion .coach-dashboard .dashboard-team-card[data-selected="true"] {
+  border-color: var(--coach-selection-border);
+}
+.coach-neutral-inversion .coach-dashboard .dashboard-team-card:hover {
+  background-color: var(--coach-card);
+  border-color: var(--coach-text-muted);
+}
+.coach-neutral-inversion .coach-dashboard .dashboard-team-select {
+  background-color: var(--coach-subtle);
+  border-color: var(--coach-border);
+}
+.coach-neutral-inversion .coach-dashboard .dashboard-team-card[data-selected="true"] .dashboard-team-select,
+.coach-neutral-inversion .coach-dashboard .dashboard-team-select:hover {
+  background-color: var(--coach-selection-bg);
+  border-color: var(--coach-selection-border);
+  color: var(--text-accent-primary);
+}
+.coach-neutral-inversion .coach-dashboard .dashboard-alert-item {
+  background-color: var(--coach-subtle);
+  border-color: var(--coach-border);
+}
+:root:has(.coach-neutral-inversion) :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline-color: var(--text-accent-primary);
+}
+
+/* Highlight only the current date number; calendar surfaces stay neutral. */
+:root:has(.coach-neutral-inversion) .coach-calendar-current-number {
+  color: var(--accent-primary);
+}
+
+/* A small contrast increase for existing pale grey surfaces. */
+:root:has(.coach-neutral-inversion) [class~="bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)]"] {
+  background-color: rgba(var(--design-neutral-rgb), 0.055);
+}
+:root:has(.coach-neutral-inversion) [class~="bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)]"] {
+  background-color: rgba(var(--design-neutral-rgb), 0.065);
+}
+:root:has(.coach-neutral-inversion) [class~="bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)]"] {
+  background-color: rgba(var(--design-neutral-rgb), 0.075);
+}

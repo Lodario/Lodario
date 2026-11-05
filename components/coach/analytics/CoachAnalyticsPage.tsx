@@ -16,8 +16,10 @@ import { useCoachTeam } from '@/lib/coach/selectedTeam';
 import { useCoachSelectedTeamInsights } from '@/lib/coach/teamInsights';
 import { usePersistedState } from '@/lib/usePersistedState';
 import { useAnalyticsHistoryRange } from '@/lib/useAnalyticsHistoryRange';
+import { getSessionDateKeys } from './sessionDays';
+import { SessionsOnlyToggle } from './SessionsOnlyToggle';
 
-function getFilteredTeamAnalytics(teamAnalytics: TeamAnalyticsDataset, historyRange: AnalyticsHistoryRange): TeamAnalyticsDataset {
+function getFilteredTeamAnalytics(teamAnalytics: TeamAnalyticsDataset, historyRange: AnalyticsHistoryRange, sessionDates?: Set<string>): TeamAnalyticsDataset {
   const minDateTime = getHistoryMinDateTime([
     teamAnalytics.averages.readinessTrend,
     teamAnalytics.averages.energyFatigueLoad,
@@ -25,14 +27,14 @@ function getFilteredTeamAnalytics(teamAnalytics: TeamAnalyticsDataset, historyRa
     teamAnalytics.averages.stressVsSleepScore,
     teamAnalytics.averages.multiFactorReadiness,
   ], historyRange);
-  if (minDateTime == null) return teamAnalytics;
+  const filter = <T extends { date: string }>(points: T[]) => filterAnalyticsPoints(points, minDateTime).filter((point) => !sessionDates || sessionDates.has(point.date));
 
   const averages: TeamAnalyticsDataset['averages'] = {
-    readinessTrend: filterAnalyticsPoints(teamAnalytics.averages.readinessTrend, minDateTime),
-    energyFatigueLoad: filterAnalyticsPoints(teamAnalytics.averages.energyFatigueLoad, minDateTime),
-    sleepQualityAndTiming: filterAnalyticsPoints(teamAnalytics.averages.sleepQualityAndTiming, minDateTime),
-    stressVsSleepScore: filterAnalyticsPoints(teamAnalytics.averages.stressVsSleepScore, minDateTime),
-    multiFactorReadiness: filterAnalyticsPoints(teamAnalytics.averages.multiFactorReadiness, minDateTime),
+    readinessTrend: filter(teamAnalytics.averages.readinessTrend),
+    energyFatigueLoad: filter(teamAnalytics.averages.energyFatigueLoad),
+    sleepQualityAndTiming: filter(teamAnalytics.averages.sleepQualityAndTiming),
+    stressVsSleepScore: filter(teamAnalytics.averages.stressVsSleepScore),
+    multiFactorReadiness: filter(teamAnalytics.averages.multiFactorReadiness),
   };
   const labels = [
     ...averages.readinessTrend,
@@ -241,7 +243,7 @@ function IndividualsView({
           <select
             value={selectedDayLabel}
             onChange={(event) => onSelectDayLabel(event.target.value)}
-            className="min-w-[132px] appearance-none rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] outline-none transition-colors focus:border-[var(--accent-secondary)] focus:bg-[rgba(var(--surface-shell-rgb),1)]"
+            className="min-w-[132px] appearance-none rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(var(--design-neutral-rgb,255,255,255),0.04)] outline-none transition-colors focus:border-[var(--accent-secondary)] focus:bg-[rgba(var(--surface-shell-rgb),1)]"
           >
             {labels.map((label) => (
               <option key={label} value={label} className="bg-[var(--background)] text-white">
@@ -284,10 +286,12 @@ export function CoachAnalyticsPage() {
   const { selectedTeam } = useCoachTeam();
   const [viewMode, setViewMode] = usePersistedState<AnalyticsViewMode>('lodario:coach-analytics:view', 'averages');
   const [historyRange, setHistoryRange] = useAnalyticsHistoryRange();
-  const { analyticsData: teamAnalytics, isLoading, error } = useCoachSelectedTeamInsights(selectedTeam.id);
+  const { analyticsData: teamAnalytics, players, isLoading, error } = useCoachSelectedTeamInsights(selectedTeam.id);
+  const [sessionsOnly, setSessionsOnly] = usePersistedState<boolean>('lodario:coach-analytics:sessions-only', false);
+  const sessionDates = useMemo(() => sessionsOnly ? getSessionDateKeys(teamAnalytics.averages, players.flatMap((player) => player.calendarEvents), teamAnalytics.teamId) : undefined, [sessionsOnly, teamAnalytics, players]);
   const filteredTeamAnalytics = useMemo(
-    () => getFilteredTeamAnalytics(teamAnalytics, historyRange),
-    [historyRange, teamAnalytics]
+    () => getFilteredTeamAnalytics(teamAnalytics, historyRange, sessionDates),
+    [historyRange, teamAnalytics, sessionDates]
   );
   const hasAnalyticsData = filteredTeamAnalytics.labels.length > 0;
   const [selectedDayLabel, setSelectedDayLabel] = usePersistedState<string>('lodario:coach-analytics:selected-day', '');
@@ -334,6 +338,7 @@ export function CoachAnalyticsPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           <AnalyticsHistorySelect value={historyRange} onChange={setHistoryRange} />
+          <SessionsOnlyToggle value={sessionsOnly} onChange={setSessionsOnly} />
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-300">View:</span>
             <AnalyticsViewToggle value={viewMode} onChange={setViewMode} />
@@ -352,7 +357,7 @@ export function CoachAnalyticsPage() {
           />
         ) : (
           <section className="glass-card p-6 text-sm text-gray-300">
-            <p>No analytics data available for this team yet.</p>
+            <p>{sessionsOnly ? 'No analytics on team session days in this history range.' : 'No analytics data available for this team yet.'}</p>
             <p className="mt-2 text-xs text-gray-500">
               Team trends appear after players log wellness and training. Wellness averages only include players who logged for that day.
             </p>
@@ -370,7 +375,7 @@ export function CoachAnalyticsPage() {
         />
       ) : (
         <section className="glass-card p-6 text-sm text-gray-300">
-          <p>No individual player data available for this team yet.</p>
+          <p>{sessionsOnly ? 'No player analytics on team session days in this history range.' : 'No individual player data available for this team yet.'}</p>
           <p className="mt-2 text-xs text-gray-500">
             Ask players to complete daily wellness and log sessions so comparison cards can populate.
           </p>

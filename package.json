@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "onboarding:dev": "node scripts/player-signup-dev.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
@@ -15,7 +16,10 @@
     "db:backup": "node scripts/database/backup.mjs",
     "db:restore-check": "node scripts/database/restore-check.mjs",
     "db:recovery-check": "node scripts/database/restore-recovery-check.mjs",
-    "ops:maintenance": "node scripts/database/maintenance.mjs"
+    "ops:maintenance": "node scripts/database/maintenance.mjs",
+    "integration:dev": "next dev --hostname 127.0.0.1 --port 3010",
+    "integration:preview": "next start --hostname 127.0.0.1 --port 3010",
+    "integration:services": "node scripts/check-integration-services.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.2",

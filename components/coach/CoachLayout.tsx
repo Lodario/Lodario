@@ -24,7 +24,7 @@ function CoachLayoutInner({ children }: CoachLayoutProps) {
   if (isLoadingTeams) return <AppLoadingScreen />;
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-white">
+    <div className="coach-app-shell min-h-screen bg-[var(--background)] text-white">
       <CoachSidebar />
       <CoachMobileNav open={mobileNavOpen} onClose={() => setMobileNavOpen(false)} />
 
@@ -34,7 +34,7 @@ function CoachLayoutInner({ children }: CoachLayoutProps) {
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="rounded-lg border border-[rgba(255,255,255,0.12)] p-2 text-gray-200 transition-colors hover:bg-[rgba(255,255,255,0.08)]"
+              className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] p-2 text-gray-200 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]"
               aria-label="Open coach navigation"
             >
               <Menu size={18} />

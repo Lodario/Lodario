@@ -49,6 +49,7 @@ const builtInActivityEventTypeIds = new Set([
   'cardio',
   'hiit',
   'gym',
+  'injury-prevention',
   'recovery',
   'solo',
 ]);

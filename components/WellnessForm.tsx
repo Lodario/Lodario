@@ -8,6 +8,7 @@ import { PainPanel } from './logging/PainPanel';
 import { WellnessLog } from '../lib/types';
 import { isAutomaticInjuryPainLevel } from '../lib/injury-status';
 import { format, isBefore, parseISO, subDays } from 'date-fns';
+import { getPreviousPain } from '../lib/previousPain';
 
 interface WellnessFormProps {
   onSaved: () => void;
@@ -15,8 +16,9 @@ interface WellnessFormProps {
 }
 
 export function WellnessForm({ onSaved, selectedDate }: WellnessFormProps) {
-  const { wellnessLogs, saveWellnessLog } = useData();
+  const { wellnessLogs, trainingLogs, saveWellnessLog } = useData();
   const existingLog = wellnessLogs[selectedDate];
+  const previousPain = getPreviousPain(selectedDate, wellnessLogs, trainingLogs);
 
   const [sleepTime, setSleepTime] = useState('22:00');
   const [wakeTime, setWakeTime] = useState('06:00');
@@ -142,7 +144,7 @@ export function WellnessForm({ onSaved, selectedDate }: WellnessFormProps) {
             </label>
           </div>
           <p className="log-sleep-duration">Sleep duration: {calculateDuration()} h</p>
-          <Rating label="Sleep quality" value={sleepQuality} onChange={setSleepQuality} />
+          <Rating label="Sleep quality" value={sleepQuality} onChange={setSleepQuality} color="var(--metric-sleep-quality)" />
         </section>
         <section className="log-card log-body-card">
           <h2 className="log-card-title"><PersonStanding size={28} />Body</h2>
@@ -150,7 +152,7 @@ export function WellnessForm({ onSaved, selectedDate }: WellnessFormProps) {
           <Rating label="Fatigue" value={fatigue} onChange={setFatigue} color="#ff4d78" />
           <Rating label="Stress" value={stress} onChange={setStress} color="#df00ed" />
         </section>
-        <PainPanel level={painLevel} onLevelChange={setPainLevel} notes={painNotes} onNotesChange={setPainNotes} injury={manualInjury} onInjuryChange={setManualInjury} />
+        <PainPanel key={selectedDate} previousPain={existingLog ? undefined : previousPain} level={painLevel} onLevelChange={setPainLevel} notes={painNotes} onNotesChange={setPainNotes} injury={manualInjury} onInjuryChange={setManualInjury} />
         {error && <p className="log-error" role="alert">{error}</p>}
         <button type="submit" className="log-save-button">{saving ? 'Saving…' : 'Save check-in'}</button>
         <details className="log-extra-details" open={notes ? true : undefined}>

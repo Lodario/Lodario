@@ -1,5 +1,6 @@
 'use client';
 
+import { chartPoint, chartActivePoint } from '@/lib/chartPoints';
 import React from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, LineChart, Line } from 'recharts';
 import { useData } from '../lib/DataContext';
@@ -15,7 +16,7 @@ function ChartCard({ title, children, legend }: { title: string; children: React
   return (
     <div className="h-64 w-full glass-card p-4 flex flex-col">
       <h3 className="text-xs font-bold text-gray-400 mb-4 uppercase tracking-wider shrink-0">{title}</h3>
-      <div className="flex-1 min-h-0 min-w-0">
+      <div data-page-swipe-ignore className="flex-1 min-h-0 min-w-0">
         {children}
       </div>
       {legend}
@@ -38,7 +39,7 @@ const dateAxisProps = {
 const CustomTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-[var(--background)] border border-[rgba(255,255,255,0.1)] p-3 rounded-lg shadow-xl">
+      <div className="bg-[var(--background)] border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] p-3 rounded-lg shadow-xl">
         <p className="text-white font-bold text-sm mb-1">{label}</p>
         {payload.map((entry: any, index: number) => (
           <p key={index} className="text-xs" style={{ color: entry.color }}>
@@ -81,11 +82,11 @@ export function ReadinessChart({ days }: ChartProps) {
               <stop offset="95%" stopColor="var(--metric-readiness)" stopOpacity={0}/>
             </linearGradient>
           </defs>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.05)" vertical={false} />
           <XAxis {...dateAxisProps} />
           <YAxis stroke="gray" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} />
           <Tooltip content={<CustomTooltip />} />
-          <Area type="monotone" dataKey="score" name="Score" stroke="var(--metric-readiness)" fillOpacity={1} fill="url(#colorScore)" strokeWidth={3} />
+          <Area type="monotone" dataKey="score" name="Score" stroke="var(--metric-readiness)" fillOpacity={1} fill="url(#colorScore)" strokeWidth={3} dot={chartPoint} activeDot={chartActivePoint} />
         </AreaChart>
       </ResponsiveContainer>
     </ChartCard>
@@ -112,10 +113,10 @@ export function LoadChart({ days }: ChartProps) {
     <ChartCard title="Training Load (Acute)">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={data} margin={chartMargin}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.05)" vertical={false} />
           <XAxis {...dateAxisProps} />
           <YAxis stroke="gray" fontSize={10} tickLine={false} axisLine={false} />
-          <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(255,255,255,0.05)' }} />
+          <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(var(--design-neutral-rgb,255,255,255),0.05)' }} />
           <Bar dataKey="load" name="Load (Intensity × Duration)" fill="var(--metric-load)" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
@@ -156,12 +157,12 @@ export function FatigueEnergyChart({ days }: ChartProps) {
     >
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={chartMargin}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.05)" vertical={false} />
           <XAxis {...dateAxisProps} />
           <YAxis stroke="gray" fontSize={10} tickLine={false} axisLine={false} domain={[0, 10]} />
           <Tooltip content={<CustomTooltip />} />
-          <Line type="monotone" dataKey="energy" name="Energy" stroke="var(--metric-energy)" strokeWidth={3} dot={{ r: 3, fill: 'var(--metric-energy)', strokeWidth: 0 }} />
-          <Line type="monotone" dataKey="fatigue" name="Fatigue" stroke="var(--metric-fatigue)" strokeWidth={3} dot={{ r: 3, fill: 'var(--metric-fatigue)', strokeWidth: 0 }} />
+          <Line type="monotone" dataKey="energy" name="Energy" stroke="var(--metric-energy)" strokeWidth={3} dot={{ ...chartPoint, r: 3 }} activeDot={chartActivePoint} />
+          <Line type="monotone" dataKey="fatigue" name="Fatigue" stroke="var(--metric-fatigue)" strokeWidth={3} dot={{ ...chartPoint, r: 3 }} activeDot={chartActivePoint} />
         </LineChart>
       </ResponsiveContainer>
     </ChartCard>

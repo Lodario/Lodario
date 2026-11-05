@@ -158,6 +158,7 @@ function getActivityOccurrences(
 
 function hasMatchingTrainingLog(occurrence: ActivityOccurrence, trainingLogs: TrainingLog[]): boolean {
   return trainingLogs.some(log => {
+    if (log.calendarEventId) return log.calendarEventId === occurrence.eventId && (log.calendarEventDate || log.date) === occurrence.dateKey;
     if (log.date !== occurrence.dateKey) return false;
     if (log.sessionType === occurrence.sessionType) return true;
     return occurrence.sessionType === 'Other';
@@ -172,6 +173,8 @@ function buildTrainingLogHref(occurrence: ActivityOccurrence): string {
     sessionType: occurrence.sessionType,
     time: format(occurrence.start, 'HH:mm'),
     title: occurrence.title,
+    eventId: occurrence.eventId,
+    eventDate: occurrence.dateKey,
   });
   return `/log?${params.toString()}`;
 }

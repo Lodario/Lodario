@@ -17,7 +17,7 @@ export default function ResetPassword() {
   // If there's no session, they probably shouldn't be here.
   useEffect(() => {
     if (!session) {
-      router.push('/');
+      router.push('/login');
     }
   }, [session, router]);
 
@@ -49,7 +49,7 @@ export default function ResetPassword() {
       } else {
         // Success! Sign them out and redirect to login
         await signOut();
-        router.push('/');
+        router.push('/login');
       }
     } catch {
       setError('An unexpected error occurred. Please try again.');

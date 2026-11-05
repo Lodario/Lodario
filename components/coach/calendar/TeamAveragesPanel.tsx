@@ -23,7 +23,7 @@ export function TeamAveragesPanel({ metrics, className }: TeamAveragesPanelProps
           {orderedMetrics.map((metric) => (
             <article
               key={metric.label}
-              className="rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] px-3 py-2.5"
+              className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-3 py-2.5"
             >
               <p
                 className="text-[11px] uppercase tracking-wide text-gray-400"

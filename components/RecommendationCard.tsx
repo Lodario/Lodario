@@ -96,7 +96,7 @@ export function RecommendationCard({ recommendation, playerContext }: Recommenda
 
   return (
     <div
-      className="mt-6 rounded-2xl border border-[var(--recommendation-color)] bg-[var(--surface-card)] p-5 shadow-lg animate-slide-up"
+      className="recommendation-card mt-6 rounded-2xl border border-[var(--recommendation-color)] bg-[var(--card-bg)] p-5 backdrop-blur-md animate-slide-up"
       style={{ '--recommendation-color': getColor() } as React.CSSProperties}
     >
       <div className="mb-2 flex items-center justify-between gap-3">

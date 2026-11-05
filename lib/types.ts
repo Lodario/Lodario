@@ -140,12 +140,19 @@ export interface WellnessLog {
   notes?: string;
 }
 
-export const SESSION_TYPES = ['Solo', 'Partner', 'Team', 'Match', 'Cardio', 'HIIT', 'Gym', 'Other'] as const;
-export type SessionType = (typeof SESSION_TYPES)[number];
+export const SESSION_TYPES = ['Solo', 'Partner', 'Team', 'Match', 'Cardio', 'Gym', 'HIIT', 'InjuryPrevention'] as const;
+export type SelectableSessionType = (typeof SESSION_TYPES)[number];
+// Keep unclassified historical/custom sessions readable without relabelling them.
+export type SessionType = SelectableSessionType | 'Other';
 export type SprintingOption = 'no' | 'yes-90-95' | 'yes-100';
+export const TRAINING_BODY_AREAS = ['upper-body', 'core', 'lower-body'] as const;
+export type TrainingBodyArea = (typeof TRAINING_BODY_AREAS)[number];
 
 export interface TrainingLog {
   id: string; // UUID
+  calendarEventId?: string;
+  calendarEventDate?: string; // YYYY-MM-DD, identifies a recurring instance
+  createdAt?: string;
   date: string; // YYYY-MM-DD
   sessionType: SessionType;
   duration: number; // minutes
@@ -153,6 +160,7 @@ export interface TrainingLog {
   intensity: number; // 1-10
   sprinting: SprintingOption;
   performance?: number; // 1-10 when performance was assessed
+  bodyAreas?: TrainingBodyArea[]; // optional conditioning tags; do not alter load
   painActive: boolean;
   painLevel?: number; // 0-10
   painNotes?: string;

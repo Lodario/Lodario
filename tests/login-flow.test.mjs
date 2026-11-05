@@ -165,6 +165,8 @@ test('all role mismatches redirect automatically and hide the wrong workspace', 
         '@/components/AppLogo': { AppLogo: () => null },
         '@/components/AppLoadingScreen': { AppLoadingScreen },
         '@/components/SignupConsentNotice': { SignupConsentNotice: () => null },
+        '@/components/EmailCodeEntry': { EmailCodeEntry: () => null },
+        '@/lib/email-verification': { EMAIL_CODE_LENGTH:6,EMAIL_CODE_RESEND_DELAY_MS:60000 },
         '@/components/legal/PublicLegalLinks': { PublicLegalLinks: () => null },
         '@/lib/routeRoles': { getDefaultRouteForRole: resolveDefaultRoleRoute },
         '@/lib/betaScope.mjs': {},
@@ -195,4 +197,14 @@ test('signup keeps marketing optional and records the selected pending preferenc
       assert.equal(preference.source, 'signup');
     }
   } finally { harness.cleanup(); }
+});
+
+test('signup requests the experiment confirmation return without changing the normal signup default',async()=>{
+  const harness=authHarness(null);
+  try {
+    await harness.state().signUp('sample@example.test','sample-password','player',{marketingEmails:false,emailRedirectTo:'http://127.0.0.1:3005/player-signup'});
+    assert.equal(harness.signups.at(-1).options.emailRedirectTo,'http://127.0.0.1:3005/player-signup');
+    await harness.state().signUp('sample@example.test','sample-password','player');
+    assert.equal('emailRedirectTo' in harness.signups.at(-1).options,false);
+  } finally {harness.cleanup();}
 });

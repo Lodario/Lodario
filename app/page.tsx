@@ -1,413 +1,135 @@
-'use client';
-
-import React from 'react';
+import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
-import { format, isTomorrow } from 'date-fns';
-import {
-  BatteryMedium,
-  Bell,
-  Brain,
-  Calendar as CalendarIcon,
-  ChevronRight,
-  CirclePlus,
-  Dumbbell,
-  Moon,
-  ShieldAlert,
-  X,
-  Zap,
-} from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
-import { PlayerRsvpControl } from '@/components/calendar/PlayerRsvpControl';
-import { HomeReadiness } from '@/components/HomeReadiness';
-import { RecommendationCard } from '@/components/RecommendationCard';
-import { useAuth } from '@/lib/AuthContext';
-import {
-  getPlayerRsvpTargetFromCalendarEvent,
-} from '@/lib/calendar/attendance';
-import { parseCoachCalendarMeta } from '@/lib/calendar/events';
-import { getCalendarOccurrencesInWindow } from '@/lib/calendar/occurrences';
-import { useData } from '@/lib/DataContext';
-import { buildPlayerReminders } from '@/lib/player-reminders';
-import type { PlayerReminder } from '@/lib/player-reminders';
-import { useTrainingLoad } from '@/hooks/useTrainingLoad';
-import { useReadiness } from '@/hooks/useReadiness';
-import { usePersistedState } from '@/lib/usePersistedState';
+import { ArrowDown, ArrowUpRight, Check, HeartPulse, ShieldCheck, Sparkles } from 'lucide-react';
+import { AppLogo } from '@/components/AppLogo';
+import { FeatureStory } from '@/components/landing/FeatureStory';
+import { LandingAccountLink } from '@/components/landing/LandingAccountLink';
+import { LandingExperience } from '@/components/landing/LandingExperience';
+import { LandingHeader } from '@/components/landing/LandingHeader';
+import { LandingFaq } from '@/components/landing/ProductPreviews';
+import { ProductTour } from '@/components/landing/ProductTour';
+import './landing.css';
 
-const HOME_NOTIFICATION_DISMISSALS_KEY = 'lodario:home-notification-dismissals';
-const EMPTY_NOTIFICATION_DISMISSALS: string[] = [];
+const title = 'Lodario | Your game. Reimagined.';
+const description = 'Your training, wellness, and football week. Together in one place. Meet Lodario, your personal training guide. Get started free during the public beta.';
 
-type HomeCalendarOccurrence = ReturnType<typeof getCalendarOccurrencesInWindow>[number];
+export const metadata: Metadata = {
+  title, description,
+  alternates: { canonical: '/' },
+  openGraph: {
+    title, description, url: '/', type: 'website',
+    images: [{ url: '/images/football-daylight-blended-v13.webp', width: 1672, height: 941, alt: 'An open pitch. A new perspective. Lodario.' }],
+  },
+  twitter: { card: 'summary_large_image', title, description, images: ['/images/football-daylight-blended-v13.webp'] },
+};
 
-interface HomeNotificationBase {
-  id: string;
-  color: string;
-  dismissible: boolean;
-}
+const steps = [
+  { number: '01', title: 'Make it yours.', copy: 'Create an account. Choose your Player or Coach workspace and set up your profile.' },
+  { number: '02', title: 'Start with today.', copy: 'Check in with how you feel. Log your training. Add what’s coming next.' },
+  { number: '03', title: 'See it come together.', copy: 'Build a clearer picture of your readiness, your training, and your week.' },
+];
 
-interface HomeEventNotificationItem extends HomeNotificationBase {
-  kind: 'event';
-  occurrence: HomeCalendarOccurrence;
-  isCoachManaged: boolean;
-  rsvpTarget: ReturnType<typeof getPlayerRsvpTargetFromCalendarEvent>;
-}
-
-interface HomeReminderNotificationItem extends HomeNotificationBase {
-  kind: 'reminder';
-  reminder: PlayerReminder;
-}
-
-type HomeNotificationItem = HomeEventNotificationItem | HomeReminderNotificationItem;
-
-interface ReadinessMetricCardProps {
-  label: string;
-  score: number;
-  colorScore?: number;
-  Icon: LucideIcon;
-}
-
-function normalizeNotificationDismissals(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-
-  return value.filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0);
-}
-
-function getNotificationId(occurrence: HomeCalendarOccurrence): string {
-  return [
-    occurrence.key,
-    occurrence.title,
-    occurrence.start.toISOString(),
-    occurrence.end.toISOString(),
-    occurrence.eventTypeId,
-  ].join('|');
-}
-
-function DismissibleNotificationCard({
-  item,
-  onDismiss,
-}: {
-  item: HomeNotificationItem;
-  onDismiss: (id: string) => void;
-}) {
-  const [dragX, setDragX] = React.useState(0);
-  const [isDragging, setIsDragging] = React.useState(false);
-  const dragXRef = React.useRef(0);
-  const startXRef = React.useRef(0);
-  const pointerIdRef = React.useRef<number | null>(null);
-
-  const setDragPosition = React.useCallback((nextDragX: number) => {
-    dragXRef.current = nextDragX;
-    setDragX(nextDragX);
-  }, []);
-
-  const dismiss = React.useCallback(() => {
-    if (!item.dismissible) return;
-    onDismiss(item.id);
-  }, [item.dismissible, item.id, onDismiss]);
-
-  const handlePointerDown = React.useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!item.dismissible) return;
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-
-    pointerIdRef.current = event.pointerId;
-    startXRef.current = event.clientX - dragXRef.current;
-    setIsDragging(true);
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }, [item.dismissible]);
-
-  const handlePointerMove = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      if (pointerIdRef.current !== event.pointerId) return;
-
-      const nextDragX = Math.max(-140, Math.min(140, event.clientX - startXRef.current));
-      setDragPosition(nextDragX);
-    },
-    [setDragPosition]
-  );
-
-  const finishDrag = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      if (pointerIdRef.current !== event.pointerId) return;
-
-      const shouldDismiss = item.dismissible && Math.abs(dragXRef.current) > 88;
-      pointerIdRef.current = null;
-      setIsDragging(false);
-
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId);
-      }
-
-      if (shouldDismiss) {
-        dismiss();
-      } else {
-        setDragPosition(0);
-      }
-    },
-    [dismiss, item.dismissible, setDragPosition]
-  );
-
-  const handlePointerCancel = React.useCallback(
-    (event: React.PointerEvent<HTMLDivElement>) => {
-      if (pointerIdRef.current !== event.pointerId) return;
-
-      pointerIdRef.current = null;
-      setIsDragging(false);
-      setDragPosition(0);
-    },
-    [setDragPosition]
-  );
-
-  const opacity = Math.max(0.35, 1 - Math.abs(dragX) / 180);
-  const isReminder = item.kind === 'reminder';
-
-  return (
-    <div
-      className="glass-card relative border-l-4 p-4 pr-8 pt-5 touch-target"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={finishDrag}
-      onPointerCancel={handlePointerCancel}
-      style={{
-        borderLeftColor: item.color,
-        opacity,
-        touchAction: 'pan-y',
-        transform: `translateX(${dragX}px)`,
-        transition: isDragging ? 'none' : 'transform 180ms ease, opacity 180ms ease',
-      }}
-    >
-      {item.dismissible ? (
-        <button
-          type="button"
-          aria-label="Dismiss notification"
-          className="absolute right-2 top-2 rounded-full p-1 text-white/80 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/40"
-          onPointerDown={(event) => event.stopPropagation()}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            dismiss();
-          }}
-        >
-          <X size={14} strokeWidth={1.5} />
-        </button>
-      ) : null}
-
-      {isReminder ? (
-        <div className="flex items-start gap-3">
-          <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[rgba(var(--accent-primary-rgb),0.14)] text-[var(--accent-primary)]">
-            <Bell size={16} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold leading-snug text-white">{item.reminder.title}</p>
-            {item.reminder.description ? (
-              <p className="mt-1 text-xs leading-relaxed text-gray-400">{item.reminder.description}</p>
-            ) : null}
-            {item.reminder.action ? (
-              <Link
-                href={item.reminder.action.href}
-                className="mt-2 inline-flex items-center text-xs font-bold text-[var(--accent-primary)] hover:underline"
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                {item.reminder.action.label}
-                <ChevronRight size={14} className="ml-0.5" />
-              </Link>
-            ) : null}
-          </div>
+export default function LandingPage() {
+  return <LandingExperience>
+    <a href="#main-content" className="landing-skip-link">Skip to content</a>
+    <LandingHeader />
+    <main id="main-content">
+      <section className="landing-hero" aria-labelledby="hero-title">
+        <div className="landing-hero-media">
+          <Image src="/images/football-daylight-blended-v13.webp" alt="A football player looking across a sunlit pitch, with a ball at his feet" fill priority quality={100} sizes="100vw" className="landing-hero-photo" />
+          <div className="landing-hero-wash" />
+          <div className="landing-hero-photo-note"><span className="landing-live-dot" />A NEW PERSPECTIVE ON THE BEAUTIFUL GAME</div>
         </div>
-      ) : (
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            {item.isCoachManaged ? (
-              <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-[var(--accent-secondary)]">
-                Coach update
-              </p>
-            ) : null}
-            <h4 className="truncate text-sm font-bold text-white mb-0.5">{item.occurrence.title}</h4>
-            <p className="text-xs text-gray-400">
-              {isTomorrow(item.occurrence.start) ? 'Tomorrow, ' : ''}
-              {format(item.occurrence.start, 'EEE, MMM d')} - {format(item.occurrence.start, 'h:mm a')} to{' '}
-              {format(item.occurrence.end, 'h:mm a')}
-            </p>
-          </div>
-          {item.rsvpTarget ? (
-            <div onPointerDown={(event) => event.stopPropagation()}>
-              <PlayerRsvpControl target={item.rsvpTarget} compact />
-            </div>
-          ) : null}
+        <div className="landing-hero-copy landing-container">
+          <span className="landing-hero-eyebrow"><span className="landing-live-dot" />YOUR PERSONAL TRAINING GUIDE</span>
+          <h1 id="hero-title">YOUR GAME.<br />REIMAGINED.</h1>
+          <p>Your training, wellness, and football week. Together in one place. Make every day part of your progress.</p>
+          <div className="landing-hero-actions"><LandingAccountLink /><a href="#your-day" className="landing-explore-link">Step inside<ArrowDown size={17} aria-hidden="true" /></a></div>
+          <span className="landing-hero-reassurance">Free public beta. No card required.</span>
         </div>
-      )}
-    </div>
-  );
-}
-
-export default function Home() {
-  const { user } = useAuth();
-  const { readiness, recommendation, hasWellnessToday } = useReadiness();
-  const { calendarEvents, customEventTypes, injuries, trainingLogs, wellnessLogs } = useData();
-  const [now, setNow] = React.useState(() => new Date());
-  const [storedDismissedNotificationIds, setStoredDismissedNotificationIds] = usePersistedState<string[]>(
-    HOME_NOTIFICATION_DISMISSALS_KEY,
-    EMPTY_NOTIFICATION_DISMISSALS,
-    { storage: 'local' }
-  );
-  const load = useTrainingLoad();
-
-  React.useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 60 * 1000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const activeInjuries = injuries.filter((injury) => injury.status === 'active');
-  const showInjuryAlert = activeInjuries.length > 0 || load.hasAutoInjury;
-  const todayKey = format(now, 'yyyy-MM-dd');
-  const todayWellness = wellnessLogs[todayKey];
-  const painScore = todayWellness?.painActive ? (todayWellness.painLevel ?? 0) * 10 : 0;
-  const windowEnd = React.useMemo(() => new Date(now.getTime() + 24 * 60 * 60 * 1000), [now]);
-  const scheduleOccurrences = React.useMemo(() => {
-    return getCalendarOccurrencesInWindow(calendarEvents, now, windowEnd)
-      .filter((occurrence) => occurrence.end.getTime() > now.getTime())
-      .slice(0, 12);
-  }, [calendarEvents, now, windowEnd]);
-
-  const eventTypeColorById = React.useMemo(() => {
-    return new Map(customEventTypes.map((type) => [type.id, type.color]));
-  }, [customEventTypes]);
-
-  const dismissedNotificationIds = React.useMemo(() => {
-    return new Set(normalizeNotificationDismissals(storedDismissedNotificationIds));
-  }, [storedDismissedNotificationIds]);
-
-  const notificationItems = React.useMemo<HomeNotificationItem[]>(() => {
-    const reminderItems: HomeReminderNotificationItem[] = buildPlayerReminders({
-      calendarEvents,
-      customEventTypes,
-      dismissedReminderIds: dismissedNotificationIds,
-      now,
-      trainingLogs,
-      wellnessLogs,
-    })
-      .filter((reminder) => reminder.type !== 'coach-added-event')
-      .map((reminder) => ({
-        id: reminder.id,
-        kind: 'reminder',
-        reminder,
-        color: 'var(--accent-primary)',
-        dismissible: reminder.dismissible,
-      }));
-
-    const visibleReminderSourceEventIds = new Set(
-      reminderItems
-        .map((item) => item.reminder.sourceEventId)
-        .filter((eventId): eventId is string => typeof eventId === 'string')
-    );
-
-    const eventItems: HomeEventNotificationItem[] = scheduleOccurrences
-      .map((occurrence) => {
-        const coachMeta = parseCoachCalendarMeta(occurrence.event.recurrenceConfig);
-        const color =
-          occurrence.event.color ||
-          eventTypeColorById.get(occurrence.eventTypeId) ||
-          'var(--accent-primary)';
-
-        return {
-          id: getNotificationId(occurrence),
-          kind: 'event' as const,
-          occurrence,
-          color,
-          dismissible: true,
-          isCoachManaged: coachMeta?.coachManaged === true,
-          rsvpTarget: getPlayerRsvpTargetFromCalendarEvent(occurrence.event, occurrence.instanceDate, user?.id),
-        };
-      })
-      .filter((item) => !dismissedNotificationIds.has(item.id) && !visibleReminderSourceEventIds.has(item.occurrence.event.id));
-
-    return [...reminderItems, ...eventItems].slice(0, 12);
-  }, [
-    calendarEvents,
-    customEventTypes,
-    dismissedNotificationIds,
-    eventTypeColorById,
-    now,
-    scheduleOccurrences,
-    trainingLogs,
-    user?.id,
-    wellnessLogs,
-  ]);
-
-  const dismissNotification = React.useCallback(
-    (notificationId: string) => {
-      const dismissedNotification = notificationItems.find((item) => item.id === notificationId);
-      const relatedEventIds =
-        dismissedNotification?.kind === 'reminder' && dismissedNotification.reminder.sourceEventId
-          ? new Set([dismissedNotification.reminder.sourceEventId])
-          : new Set<string>();
-      const relatedNotificationIds = notificationItems
-        .filter((item) => item.kind === 'event' && relatedEventIds.has(item.occurrence.event.id))
-        .map((item) => item.id);
-      const nextNotificationIds = [notificationId, ...relatedNotificationIds];
-
-      setStoredDismissedNotificationIds((currentValue) => {
-        const currentIds = normalizeNotificationDismissals(currentValue);
-        const nextIds = nextNotificationIds.filter((id) => !currentIds.includes(id));
-        if (nextIds.length === 0) return currentIds;
-        return [...currentIds, ...nextIds];
-      });
-    },
-    [notificationItems, setStoredDismissedNotificationIds]
-  );
-
-  return (
-    <div className="player-home relative mx-auto max-w-md">
-
-      <header className="home-header relative">
-        <h1 className="home-wordmark">Lodario</h1>
-      </header>
-
-      <section className="home-readiness-section relative animate-fade-in" style={{ animationDelay: '0.2s', animationFillMode: 'both' }}>
-        <div className="home-readiness-heading flex items-center justify-center">
-          <div className="h-px flex-1 bg-[linear-gradient(90deg,transparent,rgba(255,146,43,0.85))]" />
-          <h2 className="shrink-0 text-sm font-bold tracking-normal text-white">Readiness Score</h2>
-          <div className="h-px flex-1 bg-[linear-gradient(90deg,rgba(255,146,43,0.85),transparent)]" />
-        </div>
-        <HomeReadiness score={readiness.score} label={readiness.label} breakdown={readiness.breakdown} painScore={painScore} />
       </section>
-
-      {showInjuryAlert ? (
-        <div className="mb-5 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
-          <ShieldAlert className="shrink-0 text-[var(--status-red)]" size={20} />
-          <p className="text-xs leading-relaxed text-gray-200">
-            {load.hasAutoInjury ? 'Pain reported' : 'Active injury'} · Follow recovery guidance.
-          </p>
+      <div className="landing-promise-strip landing-container">
+        <span><Sparkles size={18} strokeWidth={1.6} />Made for the beautiful game</span>
+        <span><HeartPulse size={18} strokeWidth={1.6} />No wearable needed</span>
+        <span><ShieldCheck size={18} strokeWidth={1.6} />Your own account. Your own journey.</span>
+      </div>
+      <section id="your-day" className="landing-section landing-container" aria-labelledby="day-title">
+        <div className="landing-section-heading landing-centered" data-reveal>
+          <span className="landing-eyebrow">THE EVERYDAY ADVANTAGE</span>
+          <h2 id="day-title">EVERYTHING THAT<br />GOES INTO YOUR GAME.</h2>
+          <p>The sessions you put in. The way you feel. What’s coming next.<br className="landing-desktop-break" /> Give them one place to come together.</p>
         </div>
-      ) : null}
-
-      {hasWellnessToday ? (
-        <section className="mb-6" aria-label="Today's recommendation">
-          <RecommendationCard recommendation={recommendation} />
-        </section>
-      ) : null}
-
-      <section className="home-notifications relative mb-12 animate-slide-up" style={{ animationDelay: '0.3s', animationFillMode: 'both' }}>
-        <div className="home-notifications-heading flex justify-between items-center">
-          <div>
-            <h2 className="text-sm font-bold text-white uppercase tracking-wide">Notifications</h2>
-          </div>
-          <Link href="/calendar" className="text-xs text-white font-bold hover:text-[var(--accent-primary)]">
-            View All
-          </Link>
-        </div>
-
-        {notificationItems.length === 0 ? (
-          <div className="home-notifications-empty flex flex-col items-center justify-center">
-            <CalendarIcon size={30} className="mb-2 text-[#666a6d]" />
-            <p className="text-sm font-medium">No notifications right now</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {notificationItems.map((item) => (
-              <DismissibleNotificationCard key={item.id} item={item} onDismiss={dismissNotification} />
-            ))}
-          </div>
-        )}
+        <div data-reveal><FeatureStory /></div>
       </section>
-    </div>
-  );
+      <section id="your-workspace" className="landing-workspaces" aria-labelledby="workspaces-title">
+        <div className="landing-container">
+          <div className="landing-section-heading landing-centered" data-reveal>
+            <span className="landing-eyebrow">A SHARED GAME. YOUR OWN PERSPECTIVE.</span>
+            <h2 id="workspaces-title">YOUR GAME.<br />YOUR PEOPLE.</h2>
+            <p>Play for yourself. Plan for your team. Follow a player’s journey.<br className="landing-desktop-break" /> There’s a place for your side of the game.</p>
+          </div>
+          <div data-reveal><ProductTour /></div>
+        </div>
+      </section>
+      <section className="landing-editorial landing-container" aria-labelledby="rhythm-title">
+        <div className="landing-editorial-copy" data-reveal>
+          <span className="landing-eyebrow">FOR THE WORK YOU PUT IN</span>
+          <h2 id="rhythm-title">THE LITTLE<br />THINGS.<br /><span>THE LONG GAME.</span></h2>
+          <p>Progress lives in the everyday. In a check-in, a training session, a week that feels a little more organised.</p>
+          <p>Lodario helps you see those moments together, so your next step has more context.</p>
+          <a href="#start-free" className="landing-text-link">Find your rhythm<ArrowUpRight size={20} /></a>
+        </div>
+        <div className="landing-editorial-photo" data-reveal>
+          <Image src="/images/football-training-matte-v13.webp" alt="A focused football player dribbling during an evening training session" fill quality={100} sizes="(max-width: 760px) 100vw, 50vw" />
+          <div className="landing-editorial-photo-shade" />
+          <div className="landing-editorial-caption"><span>THE AMBITION IS YOURS.</span><strong>The clarity is Lodario.</strong></div>
+          <span className="landing-editorial-photo-label">EVERY DAY IS PART OF THE PICTURE.</span>
+        </div>
+      </section>
+      <section id="start-free" className="landing-start-section" aria-labelledby="start-title">
+        <div className="landing-container landing-start-grid">
+          <div data-reveal>
+            <span className="landing-eyebrow">A SIMPLE START. A BIGGER PICTURE.</span>
+            <h2 id="start-title">MORE CLARITY.<br />ZERO COST<br /><span>TO START.</span></h2>
+            <p className="landing-start-intro">Your ambition already asks a lot of you.<br />Getting started with Lodario doesn’t have to.</p>
+            <ol className="landing-steps">{steps.map(({ number, title: stepTitle, copy }) => <li key={number}><span>{number}</span><div><h3>{stepTitle}</h3><p>{copy}</p></div></li>)}</ol>
+          </div>
+          <div className="landing-beta-card" data-reveal>
+            <div className="landing-beta-card-top"><AppLogo size={36} /><span>THE LODARIO PUBLIC BETA</span><span className="landing-beta-badge">Open now</span></div>
+            <h3>Your game starts here.</h3>
+            <div className="landing-beta-price"><strong>€0</strong><span>during the public beta</span></div>
+            <p>One connected workspace, ready for your next chapter.</p>
+            <ul>{['Wellness check-ins & daily readiness', 'Training logs & workload trends', 'Your football calendar', 'Team tools for Players & Coaches'].map(benefit => <li key={benefit}><Check size={18} />{benefit}</li>)}</ul>
+            <LandingAccountLink />
+            <span className="landing-beta-note">No payment required. No wearable needed.</span>
+            <p className="landing-beta-disclosure">Lodario is in development. The current beta is free, and features may evolve.</p>
+          </div>
+        </div>
+      </section>
+      <section id="questions" className="landing-faq-section landing-container" aria-labelledby="faq-title" data-reveal>
+        <div><span className="landing-eyebrow">BEFORE YOU STEP IN</span><h2 id="faq-title">A FEW GOOD<br />QUESTIONS.</h2><p>Still need a little clarity?</p><Link href="/support" className="landing-text-link">We’re here to help<ArrowUpRight size={18} /></Link></div>
+        <LandingFaq />
+      </section>
+      <section className="landing-final-section" aria-labelledby="final-title">
+        <div className="landing-container landing-final-cta" data-reveal>
+          <span className="landing-eyebrow">BRING THE AMBITION. WE’LL BRING THE BIGGER PICTURE.</span>
+          <h2 id="final-title">MAKE SPACE<br />FOR YOUR GAME.</h2>
+          <p>Your next chapter is yours to start.</p>
+          <LandingAccountLink />
+          <span className="landing-final-reassurance">Free during the public beta. Built around the beautiful game.</span>
+        </div>
+      </section>
+    </main>
+    <footer className="landing-footer">
+      <div className="landing-container">
+        <div className="landing-footer-top">
+          <div><Link href="/" className="landing-brand" aria-label="Lodario home"><AppLogo size={30} /><span>Lodario<span className="landing-brand-dot">.</span></span></Link><p>Your personal training guide.<br />For the player you’re becoming.</p></div>
+          <div className="landing-footer-links"><div><strong>YOUR GAME</strong><a href="#your-day">Discover Lodario</a><a href="#your-workspace">Your workspace</a><LandingAccountLink variant="signin" /></div><div><strong>HERE TO HELP</strong><Link href="/support">Support & contact</Link><Link href="/beta">Beta waitlist</Link><Link href="/health-disclaimer">Health disclaimer</Link></div></div>
+        </div>
+        <div className="landing-footer-wordmark" aria-hidden="true">Lodario<span>.</span></div>
+        <div className="landing-footer-bottom"><span>© {new Date().getFullYear()} Lodario</span><nav aria-label="Legal information"><Link href="/privacy">Privacy</Link><Link href="/terms">Terms</Link><Link href="/cookies">Cookies</Link></nav><span>FOR THE LOVE OF THE GAME</span></div>
+      </div>
+    </footer>
+  </LandingExperience>;
 }

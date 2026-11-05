@@ -44,7 +44,7 @@ export function CoachMobileNav({ open, onClose }: CoachMobileNavProps) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-[rgba(255,255,255,0.08)] hover:text-white"
+            className="rounded-lg p-2 text-gray-400 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white"
             aria-label="Close coach navigation"
           >
             <X size={18} />
@@ -68,7 +68,7 @@ export function CoachMobileNav({ open, onClose }: CoachMobileNavProps) {
             ))}
           </ul>
 
-          <div className="mt-auto border-t border-[rgba(255,255,255,0.08)] pt-3">
+          <div className="mt-auto border-t border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] pt-3">
             <ul className="space-y-1">
               {coachSecondaryNavigation.map((item) => (
                 <NavigationItem

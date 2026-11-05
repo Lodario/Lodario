@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { buildGuardianEmail, sendGuardianEmail } from '@/lib/guardian/email';
+import { isSameOrigin } from '@/lib/server/request-origin';
 import {
   PUBLIC_BETA_FEATURES,
   PUBLIC_BETA_UNAVAILABLE_MESSAGE,
@@ -12,11 +13,6 @@ import {
 
 export const runtime = 'nodejs';
 const attempts = new Map<string, { count: number; resetAt: number }>();
-
-function sameOrigin(request: NextRequest) {
-  const origin = request.headers.get('origin');
-  return !origin || origin === new URL(request.url).origin;
-}
 
 function rateLimited(request: NextRequest) {
   const key = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip') || 'unknown';
@@ -32,7 +28,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: PUBLIC_BETA_UNAVAILABLE_MESSAGE }, { status: 404 });
   }
 
-  if (!sameOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
+  if (!isSameOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
   if (rateLimited(request)) return NextResponse.json({ error: 'Too many attempts. Try again later.' }, { status: 429 });
   const authorization = request.headers.get('authorization');
   if (!authorization?.startsWith('Bearer ')) return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
@@ -63,7 +59,8 @@ export async function POST(request: NextRequest) {
   const { data, error } = await client.rpc(rpc, args);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   const invitation = data as { invitationId: string; token: string; guardianEmail: string; guardianName?: string; invitationType: string };
-  const origin = new URL(request.url).origin;
+  // Use the validated browser origin so the invitation opens on the same local host.
+  const origin = new URL(request.headers.get('origin') || request.url).origin;
   const actionUrl = `${origin}/guardian/invite/${invitation.token}`;
   try {
     const delivery = await sendGuardianEmail(invitation.guardianEmail, buildGuardianEmail(action === 'resend' ? 'reminder' : 'invitation', {

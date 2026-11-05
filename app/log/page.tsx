@@ -1,11 +1,14 @@
 'use client';
 
+import { PlayerAccountButton } from '@/components/PlayerAccountButton';
+
 import React, { useState, useMemo, useEffect } from 'react';
 import { useData } from '@/lib/DataContext';
 import { format, subDays, addDays, parseISO, isValid } from 'date-fns';
 import { ChevronLeft, ChevronRight, CheckCircle2, Heart, Dumbbell, Moon, Zap, BatteryMedium, Brain, MoreVertical, Pencil, Trash2, ShieldAlert } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { TrainingLog } from '@/lib/types';
+import { SESSION_LABELS } from '@/lib/session-types';
 
 export default function LogPage() {
   const router = useRouter();
@@ -56,7 +59,7 @@ export default function LogPage() {
   useEffect(() => {
     if (dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam)) {
       const date = parseISO(dateParam);
-      if (isValid(date) && dateParam <= format(new Date(), 'yyyy-MM-dd')) setSelectedDateObj(date);
+      if (isValid(date) && dateParam <= format(addDays(new Date(), 1), 'yyyy-MM-dd')) setSelectedDateObj(date);
     }
   }, [dateParam]);
 
@@ -69,8 +72,9 @@ export default function LogPage() {
 
   return (
     <div className="px-4 py-8 max-w-md mx-auto">
-      <header className="mb-6 pl-1">
+      <header className="player-page-header mb-6 pl-1">
         <h1 className="text-3xl font-bold text-white tracking-tight">Log Activity</h1>
+        <PlayerAccountButton />
       </header>
 
       {/* Date Selector */}
@@ -184,7 +188,7 @@ export default function LogPage() {
                 <div key={training.id} className="glass-card p-5 relative">
                   <div className="flex items-start justify-between mb-3">
                     <h3 className="text-xs font-bold text-[var(--accent-secondary)] uppercase tracking-wider flex items-center pr-8">
-                      <Dumbbell size={14} className="mr-1.5" /> {training.sessionType} Session
+                      <Dumbbell size={14} className="mr-1.5" /> {SESSION_LABELS[training.sessionType] || 'Unclassified activity'}
                     </h3>
                     <button
                       type="button"
@@ -194,6 +198,7 @@ export default function LogPage() {
                       }}
                       className="absolute top-3 right-3 p-2 rounded-full text-gray-400 hover:text-white hover:bg-[rgba(255,255,255,0.08)] touch-target"
                       aria-label="Training log options"
+                      aria-expanded={openTrainingMenuId === training.id}
                     >
                       <MoreVertical size={18} />
                     </button>
@@ -222,7 +227,7 @@ export default function LogPage() {
                   )}
 
                   {confirmDeleteTrainingId === training.id && (
-                    <div className="mb-4 p-3 rounded-xl bg-[rgba(255,107,107,0.1)] border border-[rgba(255,107,107,0.3)] animate-fade-in">
+                    <div data-player-navigation-blocked className="mb-4 p-3 rounded-xl bg-[rgba(255,107,107,0.1)] border border-[rgba(255,107,107,0.3)] animate-fade-in">
                       <p className="text-xs text-gray-200 mb-3">Delete this training log?</p>
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -247,7 +252,7 @@ export default function LogPage() {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <p className="text-[10px] text-gray-500 uppercase">Type</p>
-                        <p className="text-sm font-bold text-white">{training.sessionType}</p>
+                        <p className="text-sm font-bold text-white">{SESSION_LABELS[training.sessionType] || 'Unclassified activity'}</p>
                       </div>
                       <div>
                         <p className="text-[10px] text-gray-500 uppercase">Duration</p>

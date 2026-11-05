@@ -1,8 +1,9 @@
 import { CALENDAR_HOURS as hours, getCalendarInitialHour } from '@/lib/calendar/schedule';
 import { useCalendarViewport } from '@/hooks/useCalendarViewport';
+import { getCoachCalendarEventColor, getCoachPlayerEventAppearance } from '@/lib/coach/calendarAppearance';
 import { addDays, addWeeks, format, isSameDay, startOfWeek, subDays, subWeeks } from 'date-fns';
-import { ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
-import { useMemo } from 'react';
+import { ChevronLeft, ChevronRight, Pencil, UserRound, X } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { PlayerCalendarEvent } from '@/components/coach/players/types';
 import { resolveCalendarOccurrence } from '@/lib/calendar/events';
 import { usePersistedState } from '@/lib/usePersistedState';
@@ -119,14 +120,6 @@ function computeOverlapGroups(events: ParsedEvent[], maxCols: number): Map<strin
   return result;
 }
 
-function getEventColor(type: PlayerCalendarEvent['type'], eventTypeId: string | undefined, eventTypeColors: Record<string, string>) {
-  if (eventTypeId && eventTypeColors[eventTypeId]) return eventTypeColors[eventTypeId];
-  if (type === 'training' || type === 'game' || type === 'cardio' || type === 'hiit' || type === 'gym') {
-    return 'var(--accent-primary)';
-  }
-  return 'var(--accent-secondary)';
-}
-
 function parseDayEvents(events: PlayerCalendarEvent[], dateString: string): ParsedEvent[] {
   const parsedEvents: ParsedEvent[] = [];
 
@@ -204,24 +197,25 @@ export function PlayerEventDetailsModal({
 
   return (
     <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 backdrop-blur-[3px]">
-      <div className="w-full max-w-md rounded-2xl border border-[rgba(255,255,255,0.1)] bg-[var(--background)] shadow-2xl">
-        <div className="flex items-center justify-between border-b border-[rgba(255,255,255,0.08)] px-4 py-3">
-          <h3 className="text-sm font-semibold text-white">Event Details</h3>
+      <div className="w-full max-w-md rounded-2xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[var(--background)] shadow-2xl">
+        <div className="flex items-center justify-between border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] px-4 py-3">
+          <h3 className="text-sm font-semibold text-white">{event.isDraft ? 'Draft Event Details' : 'Event Details'}</h3>
           <div className="flex items-center gap-2">
             {canEdit ? (
               <button
                 type="button"
                 onClick={() => onEdit?.(occurrence)}
-                className="rounded-full bg-[rgba(255,255,255,0.05)] p-1.5 text-gray-300 transition-colors hover:text-white"
-                aria-label="Edit event"
+                className="inline-flex items-center rounded-full bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1.5 text-gray-300 transition-colors hover:text-white"
+                aria-label={event.isDraft ? 'Review draft' : 'Edit event'}
               >
                 <Pencil size={16} />
+                {event.isDraft ? <span className="ml-1 text-xs font-semibold">Review draft</span> : null}
               </button>
             ) : null}
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-[rgba(255,255,255,0.05)] p-1.5 text-gray-300 transition-colors hover:text-white"
+              className="rounded-full bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1.5 text-gray-300 transition-colors hover:text-white"
               aria-label="Close event details"
             >
               <X size={16} />
@@ -298,14 +292,14 @@ function DaySchedule({
   const scheduleRef = useCalendarViewport(dateKey, initialHour);
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(255,255,255,0.08)]">
-      <div className="border-b border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)] px-4 py-2">
+    <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
+      <div className="border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-4 py-2">
         <p className="text-xs uppercase tracking-wide text-gray-400">Day View</p>
         <p className="text-sm font-semibold text-white">{format(date, 'EEEE, MMM d')}</p>
       </div>
 
       {dayEvents.length === 0 ? (
-        <p className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(var(--surface-shell-rgb),0.92)] px-3 py-2 text-center text-xs text-gray-300 shadow-lg">
+        <p className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--surface-shell-rgb),0.92)] px-3 py-2 text-center text-xs text-gray-300 shadow-lg">
           No activities scheduled for this day.
         </p>
       ) : null}
@@ -317,11 +311,11 @@ function DaySchedule({
           );
           const startsHere = dayEvents.filter((event) => event.startHour === hour);
           return (
-            <div key={hour} data-hour={hour} className="flex min-h-[44px] border-b border-[rgba(255,255,255,0.05)]">
+            <div key={hour} data-hour={hour} className="flex min-h-[44px] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.05)]">
               <div className="w-12 shrink-0 pr-2 pt-1 text-right text-[10px] font-medium text-gray-500">
                 {formatHourLabel(hour)}
               </div>
-              <div className="relative flex-1 border-l border-[rgba(255,255,255,0.06)]">
+              <div className="relative flex-1 border-l border-[rgba(var(--design-neutral-rgb,255,255,255),0.06)]">
                 {eventsHere.map((event) => {
                   const coverage = getHourCellCoverage(hour, event.startHour, event.startMinute, event.endHour, event.endMinute);
                   if (!coverage) return null;
@@ -333,9 +327,9 @@ function DaySchedule({
                   return (
                     <div
                       key={`${event.layoutId}-${hour}`}
-                      className={`absolute cursor-pointer rounded-r opacity-75 ${event.isDraft ? 'border border-amber-300/50' : ''}`}
+                      className={`absolute cursor-pointer rounded-r ${event.isDraft ? 'opacity-75' : 'opacity-100'}`}
                       style={{
-                        backgroundColor: getEventColor(event.type, event.renderedEventTypeId, eventTypeColors),
+                        ...getCoachPlayerEventAppearance(event, hour, getCoachCalendarEventColor(event.type, event.renderedEventTypeId, eventTypeColors)),
                         top: `${coverage.top * 100}%`,
                         height: `${coverage.height * 100}%`,
                         left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
@@ -368,7 +362,7 @@ function DaySchedule({
                     <button
                       key={`${event.layoutId}-label`}
                       type="button"
-                      className="absolute z-10 truncate px-1.5 text-left text-[10px] font-semibold text-white"
+                      className="absolute z-10 flex items-center gap-1 px-1.5 text-left text-[10px] font-semibold text-white"
                       style={{
                         top: `${coverage.top * 100}%`,
                         left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
@@ -386,7 +380,12 @@ function DaySchedule({
                         }, { x: clickEvent.clientX, y: clickEvent.clientY })
                       }
                     >
-                      {event.renderedTitle}
+                      <span className="min-w-0 truncate">{event.renderedTitle}{event.isDraft ? ' · Draft' : ''}</span>
+                      {event.coachManaged !== true ? (
+                        <span title="Player-created session" className="ml-auto shrink-0 text-[var(--foreground)]">
+                          <UserRound size={10} aria-hidden="true" />
+                        </span>
+                      ) : null}
                     </button>
                   );
                 })}
@@ -424,18 +423,18 @@ function WeekSchedule({
 
   return (
     <div className="hidden h-full min-h-0 md:block">
-      <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(255,255,255,0.08)]">
-        <div className="flex border-b border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.03)]">
+      <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
+        <div className="flex border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)]">
           <div className="w-10 shrink-0" />
           <div className="grid flex-1 grid-cols-7">
             {weekDays.map((day) => {
               const today = isSameDay(day, new Date());
               return (
-                <div key={day.toISOString()} className="border-l border-[rgba(255,255,255,0.08)] py-2 text-center">
-                  <p className={`text-[10px] uppercase ${today ? 'text-[var(--accent-primary)]' : 'text-gray-400'}`}>
+                <div key={day.toISOString()} className="border-l border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] py-2 text-center">
+                  <p className="text-[10px] uppercase text-gray-400">
                     {format(day, 'EEE')}
                   </p>
-                  <p className={`text-sm font-semibold ${today ? 'text-[var(--accent-primary)]' : 'text-white'}`}>
+                  <p className={`text-sm font-semibold ${today ? 'coach-calendar-current-number text-[var(--accent-primary)]' : 'text-white'}`}>
                     {format(day, 'd')}
                   </p>
                 </div>
@@ -445,14 +444,14 @@ function WeekSchedule({
         </div>
 
         {parsedByDay.every((dayEvents) => dayEvents.length === 0) ? (
-          <p className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(var(--surface-shell-rgb),0.92)] px-3 py-2 text-center text-xs text-gray-300 shadow-lg">
+          <p className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--surface-shell-rgb),0.92)] px-3 py-2 text-center text-xs text-gray-300 shadow-lg">
             No activities scheduled for this week.
           </p>
         ) : null}
 
         <div ref={scheduleRef} className="min-h-0 flex-1 quiet-scroll overflow-y-auto" style={{ maxHeight: `min(60vh, ${(24 - initialHour) * 40}px)` }}>
           {hours.map((hour) => (
-            <div key={hour} data-hour={hour} className="flex min-h-[40px] border-b border-[rgba(255,255,255,0.05)]">
+            <div key={hour} data-hour={hour} className="flex min-h-[40px] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.05)]">
               <div className="w-10 shrink-0 pr-1 pt-1 text-right text-[10px] font-medium text-gray-500">
                 {formatHourLabel(hour)}
               </div>
@@ -466,7 +465,7 @@ function WeekSchedule({
                   const startsHere = dayEvents.filter((event) => event.startHour === hour);
 
                   return (
-                    <div key={`${day.toISOString()}-${hour}`} className="relative border-l border-[rgba(255,255,255,0.06)]">
+                    <div key={`${day.toISOString()}-${hour}`} className="relative border-l border-[rgba(var(--design-neutral-rgb,255,255,255),0.06)]">
                       {eventsHere.map((event) => {
                         const coverage = getHourCellCoverage(hour, event.startHour, event.startMinute, event.endHour, event.endMinute);
                         if (!coverage) return null;
@@ -478,9 +477,9 @@ function WeekSchedule({
                         return (
                           <div
                             key={`${event.layoutId}-${hour}`}
-                            className={`absolute cursor-pointer opacity-75 ${event.isDraft ? 'border border-amber-300/50' : ''}`}
+                            className={`absolute cursor-pointer ${event.isDraft ? 'opacity-75' : 'opacity-100'}`}
                             style={{
-                              backgroundColor: getEventColor(event.type, event.renderedEventTypeId, eventTypeColors),
+                              ...getCoachPlayerEventAppearance(event, hour, getCoachCalendarEventColor(event.type, event.renderedEventTypeId, eventTypeColors)),
                               top: `${coverage.top * 100}%`,
                               height: `${coverage.height * 100}%`,
                               left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
@@ -514,7 +513,7 @@ function WeekSchedule({
                           <button
                             key={`${event.layoutId}-title`}
                             type="button"
-                            className="absolute z-10 truncate px-1 text-left text-[8px] font-semibold text-white"
+                            className="absolute z-10 flex items-center gap-1 px-1 text-left text-[8px] font-semibold text-white"
                             style={{
                               top: stackedTop,
                               left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
@@ -532,7 +531,12 @@ function WeekSchedule({
                               }, { x: clickEvent.clientX, y: clickEvent.clientY })
                             }
                           >
-                            {event.renderedTitle}
+                            <span className="min-w-0 truncate">{event.renderedTitle}{event.isDraft ? ' · Draft' : ''}</span>
+                      {event.coachManaged !== true ? (
+                        <span title="Player-created session" className="ml-auto shrink-0 text-[var(--foreground)]">
+                          <UserRound size={10} aria-hidden="true" />
+                        </span>
+                      ) : null}
                           </button>
                         );
                       })}
@@ -597,7 +601,7 @@ export function PlayerCalendar({ events, eventTypeColors = {}, className, onEdit
   return (
     <section className={`glass-card flex min-h-[620px] flex-col p-4 sm:p-5 ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-full border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.05)] p-1">
+        <div className="inline-flex rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1">
           {(['Day', 'Week'] as const).map((mode) => (
             <button
               key={mode}
@@ -612,11 +616,11 @@ export function PlayerCalendar({ events, eventTypeColors = {}, className, onEdit
           ))}
         </div>
 
-        <div className="flex items-center gap-2 rounded-full border border-[rgba(255,255,255,0.08)] bg-[rgba(255,255,255,0.04)] px-2 py-1">
+        <div className="flex items-center gap-2 rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2 py-1">
           <button
             type="button"
             onClick={() => setCurrentDateKey(format(view === 'Week' ? subWeeks(currentDate, 1) : subDays(currentDate, 1), 'yyyy-MM-dd'))}
-            className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(255,255,255,0.08)] hover:text-white"
+            className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white"
             aria-label="Previous period"
           >
             <ChevronLeft size={16} />
@@ -625,7 +629,7 @@ export function PlayerCalendar({ events, eventTypeColors = {}, className, onEdit
           <button
             type="button"
             onClick={() => setCurrentDateKey(format(view === 'Week' ? addWeeks(currentDate, 1) : addDays(currentDate, 1), 'yyyy-MM-dd'))}
-            className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(255,255,255,0.08)] hover:text-white"
+            className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white"
             aria-label="Next period"
           >
             <ChevronRight size={16} />

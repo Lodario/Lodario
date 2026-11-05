@@ -128,7 +128,7 @@ export function CoachProfilePage() {
         <aside className="space-y-4">
           <section className="glass-card p-5">
             <div className="flex flex-col items-center text-center">
-              <div className="flex h-24 w-24 items-center justify-center rounded-full border border-[rgba(255,255,255,0.2)] bg-[rgba(255,255,255,0.06)] text-2xl font-semibold text-white">
+              <div className="flex h-24 w-24 items-center justify-center rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.2)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] text-2xl font-semibold text-white">
                 {initials || 'C'}
               </div>
 
@@ -163,11 +163,11 @@ export function CoachProfilePage() {
                 {teams.map((team) => (
                   <article
                     key={team.id}
-                    className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5"
+                    className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-sm font-medium text-white">{team.name}</p>
-                      <span className="rounded-md border border-[rgba(255,255,255,0.14)] bg-[rgba(255,255,255,0.04)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-300">
+                      <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-300">
                         {team.code}
                       </span>
                     </div>
@@ -193,7 +193,7 @@ export function CoachProfilePage() {
                     type="text"
                     value={fullNameInput}
                     onChange={(event) => setFullNameInput(event.target.value)}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+                    className="w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
                   />
                 </div>
                 <div>
@@ -202,7 +202,7 @@ export function CoachProfilePage() {
                     type="email"
                     value={emailInput}
                     onChange={(event) => setEmailInput(event.target.value)}
-                    className="w-full rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+                    className="w-full rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
                   />
                 </div>
               </div>
@@ -224,22 +224,22 @@ export function CoachProfilePage() {
             <h3 className="text-sm font-semibold text-white">Account Information</h3>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <article className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3">
+              <article className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3">
                 <p className="text-[11px] uppercase tracking-wide text-gray-400">Account ID</p>
                 <p className="mt-1 text-sm font-medium text-white">{user?.id ?? '--'}</p>
               </article>
-              <article className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3">
+              <article className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3">
                 <p className="text-[11px] uppercase tracking-wide text-gray-400">Member Since</p>
                 <p className="mt-1 text-sm font-medium text-white">{formatMemberSince(user?.created_at)}</p>
               </article>
-              <article className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3">
+              <article className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3">
                 <div className="flex items-center gap-2">
                   <ShieldCheck size={14} className="text-[var(--accent-primary)]" />
                   <p className="text-[11px] uppercase tracking-wide text-gray-400">Security</p>
                 </div>
                 <p className="mt-1 text-sm font-medium text-white">Use Settings to update your password.</p>
               </article>
-              <article className="rounded-xl border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3.5 py-3">
+              <article className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3">
                 <div className="flex items-center gap-2">
                   <Mail size={14} className="text-[var(--accent-secondary)]" />
                   <p className="text-[11px] uppercase tracking-wide text-gray-400">Primary Contact</p>

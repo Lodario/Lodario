@@ -24,6 +24,18 @@ The public support address forwards to the existing Gmail inbox. Keep the intern
 | Serious injury/medical message | State Lodario is not medical care; direct urgent concerns to qualified/emergency help; do not provide diagnosis |
 | Abuse | Preserve minimum evidence, restrict access where justified, investigate team/account relationship |
 
+## Date-of-birth correction intake
+
+The restricted-player and Profile forms use `POST /api/account/dob-correction` with the signed-in user's JWT. The endpoint saves through `player_request_dob_correction`, reads the stored request, then emails its original DOB, requested DOB, explanation, account email and reference to `support@lodario.app` using the existing server-side SMTP configuration (`GMAIL_SMTP_USER`, `GMAIL_SMTP_APP_PASSWORD`, `EMAIL_FROM`). The form explains this sharing before submission. Sending the email does not change the DOB or grant access.
+
+The source record remains in `public.player_date_of_birth_corrections`. If mail fails, the form displays the saved reference and offers a notification-only retry or a support-email link. Reopening the form finds the caller's existing open request, including requests saved before email notification was implemented. Matching submissions reuse that request; a different open request is not overwritten. Do not assume the old database-only requests were emailed automatically.
+
+The email has **Review request in Supabase**, **Approve in Supabase**, and **Decline in Supabase** buttons. Each opens the configured project's SQL editor with a single-request query already filled in. Sign in with an authorized Supabase operator account, review the action, and press **Run**. Clicking a link alone never executes a decision, so mail scanners and forwarded emails cannot approve a request. No service key or approval bearer token is embedded in the email.
+
+Verify account ownership and required Guardian confirmation before approval, using the trusted `review_player_dob_correction` procedure in [country-beta-status.md](country-beta-status.md). Approval recalculates country-based eligibility; rejection leaves the existing DOB and restrictions intact. SMTP acceptance confirms that a notification was sent, not that it reached the recipient's inbox. No live correction email or actual review decision is performed by the automated tests.
+
+The prefilled-link format is supported by Supabase Studio's [`content` deep-link handling](https://github.com/supabase/supabase/blob/master/apps/studio/components/interfaces/SQLEditor/useSnippetEditor.ts). Hosted project links derive from the server's configured Supabase URL, never from player input. Local/custom Supabase hosts open the dashboard's project picker instead.
+
 ## Priority
 
 - **Immediate:** suspected cross-user access, account takeover, secret exposure, deletion of the wrong data, Guardian/under-18 bypass.

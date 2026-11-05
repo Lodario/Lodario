@@ -1,0 +1,135 @@
+/* Neutral inversion alternative. The gradient + opaque dark-card version is
+   preserved separately in coach-gradient-current (see docs/design/coach-inversion.md).
+   Root scoping includes body portals and resets automatically off coach routes. */
+:root:has(.coach-neutral-inversion) {
+  color-scheme: light;
+  --background: #cfcfcd;
+  --foreground: #070605;
+  --accent-primary: #f28a32;
+  --accent-primary-rgb: 242, 138, 50;
+  --accent-secondary: #ee812b;
+  --accent-secondary-rgb: 238, 129, 43;
+  --design-coloured-text-mix: 40%;
+  --surface-shell: #e4e4e3;
+  --surface-shell-rgb: 228, 228, 227;
+  --surface-card: #dbdbda;
+  --surface-card-rgb: 219, 219, 218;
+  --surface-elevated: #d1d2d4;
+  --surface-elevated-rgb: 209, 210, 212;
+  --card-bg: var(--surface-card);
+  --card-border: rgba(0, 0, 0, .1);
+  --text-accent-primary: #85390a;
+  --text-accent-secondary: #81380a;
+  --text-accent-tertiary: #8f2c06;
+  --text-status-green: #0e5a2b;
+  --text-status-yellow: #6c4600;
+  --text-status-orange: #853605;
+  --text-status-red: #952033;
+  --text-metric-readiness: #863306;
+  --text-metric-energy: #5e4e00;
+  --text-metric-fatigue: #971a3c;
+  --text-metric-stress: #861896;
+  --text-metric-sleep-score: #00566f;
+  --text-metric-sleep-time: #144e88;
+  --text-metric-sleep-quality: #6b4800;
+  --text-metric-load: #602cba;
+  --text-metric-load-score: #6432ab;
+  --text-metric-performance: #8f1f55;
+  --design-white-rgb: 0 0 0;
+  --design-neutral-rgb: 0, 0, 0;
+  --design-sheet-bg: #e8e6e6;
+  --design-chart-label: #2e2a24;
+  --design-chart-muted: #635c50;
+  --design-muted-rgb: 99, 92, 80;
+  --design-gray-50-rgb: 6 5 4;
+  --design-gray-100-rgb: 12 11 9;
+  --design-gray-200-rgb: 26 24 20;
+  --design-gray-300-rgb: 46 42 36;
+  --design-gray-400-rgb: 99 92 80;
+  --design-gray-500-rgb: 148 141 127;
+  --design-gray-600-rgb: 180 170 156;
+  --design-gray-700-rgb: 200 190 174;
+  --design-gray-800-rgb: 224 214 200;
+  --design-gray-900-rgb: 238 231 216;
+  --design-gray-950-rgb: 252 248 237;
+}
+
+:root:has(.coach-neutral-inversion) body {
+  background: var(--background);
+}
+
+/* Keep opaque blocks and native date/time controls consistent with this theme. */
+:root:has(.coach-neutral-inversion) .glass-card {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+:root:has(.coach-neutral-inversion) input,
+:root:has(.coach-neutral-inversion) select,
+:root:has(.coach-neutral-inversion) textarea {
+  color-scheme: light;
+}
+
+/* Stronger text shades preserve the chart/status hues without dimming data marks. */
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--accent-primary\)\], .text-accent-primary) {
+  color: var(--text-accent-primary);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--accent-secondary\)\], .text-accent-secondary) {
+  color: var(--text-accent-secondary);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--accent-tertiary\)\], .text-accent-tertiary) {
+  color: var(--text-accent-tertiary);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--status-green\)\], .text-status-green) {
+  color: var(--text-status-green);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--status-yellow\)\], .text-status-yellow) {
+  color: var(--text-status-yellow);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--status-orange\)\], .text-status-orange) {
+  color: var(--text-status-orange);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--status-red\)\], .text-status-red) {
+  color: var(--text-status-red);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-readiness\)\], .text-metric-readiness) {
+  color: var(--text-metric-readiness);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-energy\)\], .text-metric-energy) {
+  color: var(--text-metric-energy);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-fatigue\)\], .text-metric-fatigue) {
+  color: var(--text-metric-fatigue);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-stress\)\], .text-metric-stress) {
+  color: var(--text-metric-stress);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-sleep-score\)\], .text-metric-sleep-score) {
+  color: var(--text-metric-sleep-score);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-sleep-time\)\], .text-metric-sleep-time) {
+  color: var(--text-metric-sleep-time);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-sleep-quality\)\], .text-metric-sleep-quality) {
+  color: var(--text-metric-sleep-quality);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-load\)\], .text-metric-load) {
+  color: var(--text-metric-load);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-load-score\)\], .text-metric-load-score) {
+  color: var(--text-metric-load-score);
+}
+:root:has(.coach-neutral-inversion) :is(.text-\[var\(--metric-performance\)\], .text-metric-performance) {
+  color: var(--text-metric-performance);
+}
+:root:has(.coach-neutral-inversion) .text-orange-100 { color: #85390a; }
+:root:has(.coach-neutral-inversion) .text-amber-200 { color: #6c4600; }
+:root:has(.coach-neutral-inversion) .text-emerald-100 { color: #0e5a2b; }
+:root:has(.coach-neutral-inversion) .text-emerald-200 { color: #0e5a2b; }
+:root:has(.coach-neutral-inversion) .text-emerald-300 { color: #0e5a2b; }
+:root:has(.coach-neutral-inversion) .text-rose-100 { color: #952033; }
+:root:has(.coach-neutral-inversion) .text-rose-200 { color: #952033; }
+:root:has(.coach-neutral-inversion) .text-rose-300 { color: #952033; }
+:root:has(.coach-neutral-inversion) .text-sky-100 { color: #00566f; }
+:root:has(.coach-neutral-inversion) .text-violet-100 { color: #602cba; }
+
+/* Keep black action text on coloured fills and dimming scrims functional. */

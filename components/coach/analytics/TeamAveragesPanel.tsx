@@ -11,7 +11,7 @@ export function TeamAveragesPanel({ metrics, graphNumber = 6, className }: TeamA
     <section className={`glass-card relative p-4 sm:p-5 ${className ?? ''}`}>
       <div className="mb-3 flex items-start justify-between gap-3">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-300">Team Averages</h3>
-        <span className="rounded-md border border-[rgba(255,255,255,0.15)] bg-[rgba(255,255,255,0.06)] px-2 py-0.5 text-xs font-bold text-white">
+        <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.15)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] px-2 py-0.5 text-xs font-bold text-white">
           {graphNumber}
         </span>
       </div>
@@ -25,7 +25,7 @@ export function TeamAveragesPanel({ metrics, graphNumber = 6, className }: TeamA
           {metrics.map((metric) => (
             <article
               key={metric.label}
-              className="min-w-0 rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.04)] px-2.5 py-2"
+              className="min-w-0 rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2.5 py-2"
             >
               <p
                 className="text-[10px] uppercase tracking-wide text-gray-400 [overflow-wrap:anywhere]"

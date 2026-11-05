@@ -1,5 +1,6 @@
 'use client';
 
+import { getCoachEventTypeColors } from '@/lib/coach/calendarAppearance';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
 import { useCoachTeam } from '@/lib/coach/selectedTeam';
@@ -7,6 +8,8 @@ import { useData } from '@/lib/DataContext';
 import { usePersistedState } from '@/lib/usePersistedState';
 import { useAnalyticsHistoryRange } from '@/lib/useAnalyticsHistoryRange';
 import { AnalyticsHistorySelect } from '@/components/coach/analytics/AnalyticsHistorySelect';
+import { SessionsOnlyToggle } from '@/components/coach/analytics/SessionsOnlyToggle';
+import { getSessionDateKeys } from '@/components/coach/analytics/sessionDays';
 import { filterAnalyticsPoints, getHistoryMinDateTime, type AnalyticsHistoryRange } from '@/components/coach/analytics/historyRange';
 import { PlayerAnalyticsChart } from '@/components/coach/players/PlayerAnalyticsChart';
 import { PlayerAnalyticsLegend } from '@/components/coach/players/PlayerAnalyticsLegend';
@@ -37,7 +40,7 @@ function NotesSection({
       ) : (
         <ul className="mt-3 space-y-2.5">
           {notes.map((note) => (
-            <li key={note.id} className="rounded-lg border border-[rgba(255,255,255,0.1)] bg-[rgba(255,255,255,0.03)] px-3 py-2.5">
+            <li key={note.id} className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3 py-2.5">
               <p className="text-[11px] uppercase tracking-wide text-gray-400">{note.date}</p>
               <p className="mt-1 text-sm text-gray-200">{note.note}</p>
             </li>
@@ -203,7 +206,7 @@ function AnalyticsView({ playerDataset }: { playerDataset: TeamPlayerDataset }) 
   );
 }
 
-function getFilteredPlayerAnalytics(analytics: PlayerAnalyticsData, historyRange: AnalyticsHistoryRange): PlayerAnalyticsData {
+function getFilteredPlayerAnalytics(analytics: PlayerAnalyticsData, historyRange: AnalyticsHistoryRange, sessionDates?: Set<string>): PlayerAnalyticsData {
   const minDateTime = getHistoryMinDateTime([
     analytics.readinessTrend,
     analytics.energyFatigueLoad,
@@ -211,14 +214,14 @@ function getFilteredPlayerAnalytics(analytics: PlayerAnalyticsData, historyRange
     analytics.stressVsSleepScore,
     analytics.multiFactorReadiness,
   ], historyRange);
-  if (minDateTime == null) return analytics;
+  const filter = <T extends { date: string }>(points: T[]) => filterAnalyticsPoints(points, minDateTime).filter((point) => !sessionDates || sessionDates.has(point.date));
 
   return {
-    readinessTrend: filterAnalyticsPoints(analytics.readinessTrend, minDateTime),
-    energyFatigueLoad: filterAnalyticsPoints(analytics.energyFatigueLoad, minDateTime),
-    sleepQualityAndTiming: filterAnalyticsPoints(analytics.sleepQualityAndTiming, minDateTime),
-    stressVsSleepScore: filterAnalyticsPoints(analytics.stressVsSleepScore, minDateTime),
-    multiFactorReadiness: filterAnalyticsPoints(analytics.multiFactorReadiness, minDateTime),
+    readinessTrend: filter(analytics.readinessTrend),
+    energyFatigueLoad: filter(analytics.energyFatigueLoad),
+    sleepQualityAndTiming: filter(analytics.sleepQualityAndTiming),
+    stressVsSleepScore: filter(analytics.stressVsSleepScore),
+    multiFactorReadiness: filter(analytics.multiFactorReadiness),
   };
 }
 
@@ -239,7 +242,7 @@ function DailyWellnessStatusStrip({
 }) {
   if (isChecking) {
     return (
-      <div className="flex items-center gap-2 rounded-xl border border-[rgba(255,255,255,0.12)] bg-[rgba(255,255,255,0.04)] px-3 py-2 text-xs text-gray-300">
+      <div className="flex items-center gap-2 rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-3 py-2 text-xs text-gray-300">
         <Loader2 size={14} className="shrink-0 animate-spin text-gray-400" />
         <span className="font-semibold uppercase tracking-wide">Checking wellness...</span>
       </div>
@@ -308,6 +311,7 @@ export function PlayersPage() {
   const { customEventTypes } = useData();
   const [viewMode, setViewMode] = useState<PlayerViewMode>('sheet');
   const [historyRange, setHistoryRange] = useAnalyticsHistoryRange();
+  const [sessionsOnly, setSessionsOnly] = usePersistedState<boolean>('lodario:coach-analytics:sessions-only', false);
   const [teamPlayers, setTeamPlayers] = useState<TeamPlayerDataset[]>([]);
   const [isLoadingPlayers, setIsLoadingPlayers] = useState(false);
   const [playersError, setPlayersError] = useState<string | null>(null);
@@ -316,7 +320,7 @@ export function PlayersPage() {
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
   const [editingInstanceDate, setEditingInstanceDate] = useState<string | null>(null);
   const eventTypeColors = useMemo(
-    () => Object.fromEntries(customEventTypes.map((type) => [type.id, type.color])),
+    () => getCoachEventTypeColors(customEventTypes),
     [customEventTypes]
   );
 
@@ -369,9 +373,9 @@ export function PlayersPage() {
     if (!selectedPlayerDataset) return undefined;
     return {
       ...selectedPlayerDataset,
-      analytics: getFilteredPlayerAnalytics(selectedPlayerDataset.analytics, historyRange),
+      analytics: getFilteredPlayerAnalytics(selectedPlayerDataset.analytics, historyRange, sessionsOnly ? getSessionDateKeys(selectedPlayerDataset.analytics, teamPlayers.flatMap((player) => player.calendarEvents), selectedTeam.id) : undefined),
     };
-  }, [historyRange, selectedPlayerDataset]);
+  }, [historyRange, selectedPlayerDataset, sessionsOnly, teamPlayers, selectedTeam.id]);
   const editingEvent = useMemo(() => {
     if (!editingEventId) return null;
     return teamPlayers.flatMap((dataset) => dataset.calendarEvents).find((event) => event.id === editingEventId) ?? null;
@@ -447,7 +451,10 @@ export function PlayersPage() {
 
         <div className="flex flex-wrap items-center gap-3">
           {viewMode === 'analytics' ? (
-            <AnalyticsHistorySelect value={historyRange} onChange={setHistoryRange} />
+            <>
+              <AnalyticsHistorySelect value={historyRange} onChange={setHistoryRange} />
+              <SessionsOnlyToggle value={sessionsOnly} onChange={setSessionsOnly} />
+            </>
           ) : null}
           <div className="flex items-center gap-3">
             <span className="text-sm text-gray-300">View:</span>

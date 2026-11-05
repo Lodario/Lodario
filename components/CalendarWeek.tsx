@@ -2,6 +2,7 @@
 
 import { CALENDAR_HOURS as hours, getCalendarInitialHour } from '@/lib/calendar/schedule';
 import { useCalendarViewport } from '@/hooks/useCalendarViewport';
+import { eventSegmentRadius } from '@/lib/calendar/eventCorners';
 
 import React, { useEffect, useRef } from 'react';
 import { format, addDays, startOfWeek, isSameDay, parseISO, getDay, getDate, isAfter, isBefore, lastDayOfMonth } from 'date-fns';
@@ -10,7 +11,8 @@ import { useData } from '../lib/DataContext';
 import { Plus } from 'lucide-react';
 import { computeDurationMinutes, mapCalendarEventToSessionType } from '../lib/calendarLogSession';
 import { isBuiltInActivityEventType } from '../lib/calendar/events';
-import { resolveCalendarEventColor } from '../lib/calendar/colorOverrides';
+import { resolveCalendarEventColor, resolveCalendarEventColorOverride } from '../lib/calendar/colorOverrides';
+import { matchesLoggedOccurrence } from '../lib/logging-context';
 
 interface RenderedEvent {
   event: CalendarEvent;
@@ -34,7 +36,7 @@ interface CalendarWeekProps {
   currentDate: Date;
   onAddEvent: (dateStr: string, hour?: number) => void;
   onEditEvent: (event: CalendarEvent, isRecurringInstance: boolean, instanceDate: string) => void;
-  onEventLongPress: (payload: { x: number; y: number; date: string; duration: number; sessionType: SessionType; time: string; title?: string }) => void;
+  onEventLongPress: (payload: { x: number; y: number; date: string; duration: number; sessionType: SessionType; time: string; title?: string; eventId?: string }) => void;
 }
 
 // Parse "HH:mm" into { hour, minute }
@@ -152,6 +154,7 @@ export function CalendarWeek({ currentDate, onAddEvent, onEditEvent, onEventLong
         x,
         y,
         date: renderedEvent.instanceDate,
+        eventId: renderedEvent.event.id,
         time: String(renderedEvent.startHour).padStart(2, '0') + ':' + String(renderedEvent.startMinute).padStart(2, '0'),
         title: renderedEvent.title,
         duration: computeDurationMinutes(
@@ -291,11 +294,9 @@ export function CalendarWeek({ currentDate, onAddEvent, onEditEvent, onEventLong
     const diffMs = now.getTime() - endDateTime.getTime();
     if (diffMs <= 0 || diffMs >= 12 * 60 * 60 * 1000) return false;
     const sessionType = mapCalendarEventToSessionType(re.eventTypeId, customEventTypes, re.title);
-    const hasLog = trainingLogs.some(log => {
-      if (log.date !== re.instanceDate) return false;
-      if (log.sessionType === sessionType) return true;
-      return sessionType === 'Other';
-    });
+    const hasLog = trainingLogs.some(log => matchesLoggedOccurrence(log, {
+      eventId: re.event.id, dateKey: re.instanceDate, sessionType,
+    }));
     return !hasLog;
   };
 
@@ -373,9 +374,11 @@ export function CalendarWeek({ currentDate, onAddEvent, onEditEvent, onEventLong
                       return (
                         <div
                           key={re.event.id}
+                          data-page-swipe-ignore
                           className="absolute opacity-70"
                           style={{
                             backgroundColor: re.color,
+                            borderRadius: eventSegmentRadius(hour, re.startHour, re.startMinute, re.endHour, re.endMinute),
                             top: `${coverage.top * 100}%`,
                             height: `${coverage.height * 100}%`,
                             left: totalCols > 1 ? `${col * slotWidth}%` : '0',
@@ -386,7 +389,6 @@ export function CalendarWeek({ currentDate, onAddEvent, onEditEvent, onEventLong
                               ['--glow-color' as string]: `${re.color}cc`,
                               ['--glow-color-soft' as string]: `${re.color}44`,
                               animation: 'glowPulse 2s ease-in-out infinite',
-                              borderRadius: '3px',
                             } : {}),
                           }}
                           onPointerDown={(e) => startLongPressTimer(e, re)}

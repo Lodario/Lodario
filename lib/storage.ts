@@ -10,6 +10,7 @@ import {
 } from './types';
 import { normalizePlayerDisplayName } from './player-names';
 import { shouldTreatPainAsInjury } from './injury-status';
+import { getTrainingBodyAreas } from './session-types';
 
 export class StorageService {
   private static isMissingCalendarDescriptionError(error: { message?: string | null; details?: string | null } | null | undefined): boolean {
@@ -75,9 +76,12 @@ export class StorageService {
     };
   }
 
-  static async saveProfile(profile: UserProfile): Promise<void> {
+  static async saveProfile(profile: UserProfile, options: { throwOnError?: boolean; expectedUserId?: string } = {}): Promise<void> {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
+    if (!user || (options.expectedUserId && options.expectedUserId !== user.id)) {
+      if (options.throwOnError) throw new Error('Please sign in again to save your profile.');
+      return;
+    }
 
     const { error } = await supabase
       .from('profiles')
@@ -95,7 +99,10 @@ export class StorageService {
         onboarding_completed: profile.onboardingCompleted ?? false,
       }, { onConflict: 'id' });
 
-    if (error) console.error('[storage] Profile save failed.');
+    if (error) {
+      console.error('[storage] Profile save failed.');
+      if (options.throwOnError) throw new Error('Your profile changes could not be saved. Please try again.');
+    }
   }
 
   // --- Wellness Logs ---
@@ -132,9 +139,10 @@ export class StorageService {
     return logs;
   }
 
-  static async saveWellnessLog(log: WellnessLog): Promise<void> {
+  static async saveWellnessLog(log: WellnessLog, expectedUserId?: string): Promise<void> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Please sign in again to save your log.');
+    if(expectedUserId&&user.id!==expectedUserId) throw new Error('Your account changed. Please reload before saving this check-in.');
 
     // Upsert based on user_id + date unique constraint
     const { error } = await supabase
@@ -172,11 +180,15 @@ export class StorageService {
       id: row.id,
       date: row.date,
       sessionType: row.session_type,
+      calendarEventId: row.calendar_event_id ?? undefined,
+      calendarEventDate: row.calendar_event_date ?? undefined,
+      createdAt: row.created_at,
       duration: row.duration,
       distance: row.distance != null ? Number(row.distance) : undefined,
       intensity: row.intensity,
       sprinting: row.sprinting,
       performance: row.performance == null ? undefined : row.performance,
+      bodyAreas: getTrainingBodyAreas(row.session_type, row.body_areas),
       painActive: row.pain_active,
       painLevel: row.pain_level ?? undefined,
       painNotes: row.pain_notes ?? undefined,
@@ -193,24 +205,40 @@ export class StorageService {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw new Error('Please sign in again to save your log.');
 
-    const { error } = await supabase
-      .from('training_logs')
-      .upsert({
+    if (log.calendarEventId && log.calendarEventDate) {
+      const { data: linked, error: linkError } = await supabase.from('training_logs')
+        .select('id').eq('user_id', user.id).eq('calendar_event_id', log.calendarEventId)
+        .eq('calendar_event_date', log.calendarEventDate).neq('id', log.id).limit(1);
+      if (linkError) throw linkError;
+      if (linked?.length) throw Object.assign(new Error('This calendar session is already logged. Edit the existing session instead.'), { code: 'SESSION_ALREADY_LOGGED' });
+    }
+    const payload = {
         id: log.id,
         user_id: user.id,
         date: log.date,
         session_type: log.sessionType,
+        calendar_event_id: log.calendarEventId ?? null,
+        calendar_event_date: log.calendarEventDate ?? null,
         duration: log.duration,
         distance: log.distance ?? null,
         intensity: log.intensity,
         sprinting: log.sprinting,
         performance: log.performance ?? null,
+        body_areas: getTrainingBodyAreas(log.sessionType, log.bodyAreas),
         pain_active: log.painActive,
         pain_level: log.painLevel ?? null,
         pain_notes: log.painNotes ?? null,
         is_injury: log.painActive ? shouldTreatPainAsInjury(log) : false,
         notes: log.notes ?? null,
-      }, { onConflict: 'id' });
+      };
+    let { error } = await supabase.from('training_logs').upsert(payload, { onConflict: 'id' });
+    // An older backend must not prevent ordinary logs from saving during rollout.
+    // Selected tags are never silently dropped when their migration is missing.
+    if (error && ['42703', 'PGRST204'].includes(error.code) && error.message.includes('body_areas')) {
+      if (payload.body_areas.length) throw Object.assign(new Error('Trained body areas are not available yet. Clear those selections to save your session.'), { code: 'BODY_AREAS_UNAVAILABLE' });
+      const { body_areas: _bodyAreas, ...legacyPayload } = payload;
+      ({ error } = await supabase.from('training_logs').upsert(legacyPayload, { onConflict: 'id' }));
+    }
 
     if (error) throw error;
   }
@@ -397,8 +425,9 @@ export class StorageService {
       { id: 'match', name: 'Match', color: '#ff6b6b', icon: 'Trophy', isBuiltIn: true, isActivity: true },
       { id: 'personal-training', name: 'Personal Training', color: '#ffd43b', icon: 'Activity', isBuiltIn: true, isActivity: true },
       { id: 'cardio', name: 'Cardio', color: '#38bdf8', icon: 'Activity', isBuiltIn: true, isActivity: true },
-      { id: 'hiit', name: 'HIIT', color: '#f97316', icon: 'Zap', isBuiltIn: true, isActivity: true },
+      { id: 'hiit', name: 'HIIT/Plyos', color: '#f97316', icon: 'Zap', isBuiltIn: true, isActivity: true },
       { id: 'gym', name: 'Gym', color: '#845ef7', icon: 'Dumbbell', isBuiltIn: true, isActivity: true },
+      { id: 'injury-prevention', name: 'Injury-prevention', color: '#14b8a6', icon: 'Shield', isBuiltIn: true, isActivity: true },
       { id: 'other', name: 'Other', color: '#adb5bd', icon: 'Calendar', isBuiltIn: true, isActivity: false },
     ];
 

@@ -5,6 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
 import { RequiredConsentGate } from '@/components/RequiredConsentGate';
 import { AppLogo } from '@/components/AppLogo';
+import { EmailCodeEntry } from '@/components/EmailCodeEntry';
+import { EMAIL_CODE_LENGTH, EMAIL_CODE_RESEND_DELAY_MS, resendSignupEmailCode, verifySignupEmailCode } from '@/lib/email-verification';
 import { useAuth } from '@/lib/AuthContext';
 import { acceptGuardianInvitation, decidePlayerAccount, previewGuardianInvitation, type InvitationPreview } from '@/lib/guardian/onboarding';
 
@@ -13,7 +15,7 @@ export default function GuardianInvitationPage() {
   const router = useRouter();
   const { user, signIn, signUp, signOut, refreshUserRoles, switchRole } = useAuth();
   const [preview, setPreview] = useState<InvitationPreview | null>(null);
-  const [mode, setMode] = useState<'signin'|'signup'>('signin');
+  const [mode, setMode] = useState<'signin'|'signup'>('signup');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -24,6 +26,20 @@ export default function GuardianInvitationPage() {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [awaitingCode,setAwaitingCode] = useState(false);
+  const [code,setCode] = useState('');
+  const [codeSentAt,setCodeSentAt] = useState(0);
+  const [clock,setClock] = useState(Date.now());
+  const resendSeconds=Math.max(0,Math.ceil((codeSentAt+EMAIL_CODE_RESEND_DELAY_MS-clock)/1000));
+
+  useEffect(()=>{
+    if(!preview?.guardianEmail)return;
+    try{const pending=JSON.parse(localStorage.getItem('lodario:auth-email-verification')||'null');if(pending?.email?.toLowerCase()===preview.guardianEmail.toLowerCase()&&Number.isFinite(pending.lastCodeSentAt)){setAwaitingCode(true);setCodeSentAt(pending.lastCodeSentAt);}}catch{}
+  },[preview?.guardianEmail]);
+  useEffect(()=>{
+    if(!awaitingCode||resendSeconds===0)return;
+    const timer=setTimeout(()=>setClock(Date.now()),1000);return()=>clearTimeout(timer);
+  },[awaitingCode,resendSeconds,clock]);
 
   useEffect(() => { void (async () => {
     const result = await previewGuardianInvitation(token);
@@ -40,11 +56,21 @@ export default function GuardianInvitationPage() {
   }, [preview, user]);
 
   const authenticate = async (event: React.FormEvent) => {
-    event.preventDefault(); setError(null); setLoading(true);
-    const result = mode === 'signin' ? await signIn(email,password) : await signUp(email,password,'guardian');
-    setLoading(false);
-    if (result.error) setError(result.error);
-    else if (mode === 'signup') setNotice('Account created. If email confirmation is enabled, verify your email, then return to this secure link and sign in.');
+    event.preventDefault();if(loading)return;setError(null);setLoading(true);
+    try{
+      if(awaitingCode){await verifySignupEmailCode(email,code);setAwaitingCode(false);setCode('');try{localStorage.removeItem('lodario:auth-email-verification');}catch{}return;}
+      const result = mode === 'signin' ? await signIn(email,password) : await signUp(email,password,'guardian');
+      if(result.error){setError(result.error);return;}
+      if(mode==='signup'){const sentAt=Date.now();setAwaitingCode(true);setCodeSentAt(sentAt);setClock(sentAt);setPassword('');setNotice(null);try{localStorage.setItem('lodario:auth-email-verification',JSON.stringify({email,lastCodeSentAt:sentAt}));}catch{}}
+    }catch(reason){setError(reason instanceof Error?reason.message:'Email verification could not be completed. Please try again.');}
+    finally{setLoading(false);}
+  };
+
+  const resendCode=async()=>{
+    if(loading||Date.now()-codeSentAt<EMAIL_CODE_RESEND_DELAY_MS)return;
+    setLoading(true);setError(null);
+    try{await resendSignupEmailCode(email);const sentAt=Date.now();setCodeSentAt(sentAt);setClock(sentAt);setCode('');setNotice('A new code has been sent.');try{localStorage.setItem('lodario:auth-email-verification',JSON.stringify({email,lastCodeSentAt:sentAt}));}catch{}}
+    catch(reason){setError(reason instanceof Error?reason.message:'A new code could not be sent.');}finally{setLoading(false);}
   };
 
   const accept = async () => {
@@ -80,7 +106,7 @@ export default function GuardianInvitationPage() {
     <ShieldCheck className="text-[var(--accent-primary)]" size={38}/><p className="mt-4 text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent-primary)]">Secure Guardian invitation</p>
     <h1 className="mt-2 text-2xl font-bold">Connect with {preview.playerName}</h1>
     <p className="mt-3 text-sm leading-relaxed text-gray-400">This creates a limited, read-only Guardian overview. Private notes, raw wellness answers, medical records, and AI conversations are not shared.</p>
-    {!user ? <form onSubmit={authenticate} className="mt-6 space-y-3">
+    {!user&&awaitingCode?<form onSubmit={authenticate} className="mt-6 space-y-3"><EmailCodeEntry email={email} value={code} onChange={setCode} onResend={()=>void resendCode()} onChangeEmail={()=>{setAwaitingCode(false);setCode('');setNotice(null);setError(null);try{localStorage.removeItem('lodario:auth-email-verification');}catch{}}} resendSeconds={resendSeconds} busy={loading}/><button type="submit" disabled={loading||code.length!==EMAIL_CODE_LENGTH} className="min-h-12 w-full rounded-xl bg-[var(--accent-primary)] font-bold text-black disabled:opacity-50">{loading?<Loader2 className="mx-auto animate-spin"/>:'Verify email'}</button></form>:!user ? <form onSubmit={authenticate} className="mt-6 space-y-3">
       <div className="grid grid-cols-2 rounded-xl bg-white/[0.04] p-1"><button type="button" onClick={()=>setMode('signin')} className={`rounded-lg py-2 text-sm ${mode==='signin'?'bg-white/10 font-bold':''}`}>Sign in</button><button type="button" onClick={()=>setMode('signup')} className={`rounded-lg py-2 text-sm ${mode==='signup'?'bg-white/10 font-bold':''}`}>Create account</button></div>
       <input required type="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="Invited email" className="w-full rounded-xl border border-white/10 bg-black/30 p-3"/>
       <input required minLength={6} type="password" value={password} onChange={e=>setPassword(e.target.value)} placeholder="Password" className="w-full rounded-xl border border-white/10 bg-black/30 p-3"/>

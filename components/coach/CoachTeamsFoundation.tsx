@@ -111,19 +111,19 @@ export function CoachTeamsFoundation() {
             onChange={(event) => setNewTeamName(event.target.value)}
             placeholder="Team name"
             required
-            className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+            className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
           />
           <input
             type="text"
             value={newTeamCode}
             onChange={(event) => setNewTeamCode(event.target.value.toUpperCase())}
             placeholder="Invite code (optional)"
-            className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm uppercase text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
+            className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--surface-shell-rgb),0.96)] px-3 py-2 text-sm uppercase text-white outline-none transition-colors focus:border-[var(--accent-secondary)]"
           />
           <button
             type="button"
             onClick={() => setNewTeamCode(generateInviteCodeSeed(newTeamName))}
-            className="rounded-lg border border-[rgba(255,255,255,0.16)] bg-[rgba(255,255,255,0.05)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+            className="rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-3 py-2 text-xs font-semibold uppercase tracking-wide text-white transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.1)]"
           >
             Generate
           </button>
@@ -146,7 +146,7 @@ export function CoachTeamsFoundation() {
 
       {isLoadingTeams ? <p className="mb-4 text-xs text-gray-400">Loading teams...</p> : null}
       {!isLoadingTeams && teams.length === 0 ? (
-        <section className="glass-card border-[rgba(255,255,255,0.16)] p-6 text-center sm:p-8">
+        <section className="glass-card border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] p-6 text-center sm:p-8">
           <h2 className="text-lg font-semibold text-white">No teams yet</h2>
           <p className="mt-2 text-sm text-gray-400">
             Create your first team above. Lodario will generate an invite code you can share with players.

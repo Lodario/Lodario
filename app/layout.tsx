@@ -1,8 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import "./globals.css";
+import "./coach-inversion.css";
+import "./coach-light-palette.css";
 import { AuthProvider } from "@/lib/AuthContext";
 import { RootAppShell } from "@/components/RootAppShell";
+import { MarketingTransitions } from "@/components/landing/MarketingTransitions";
+import { DobReviewMonitor } from "@/components/guardian/DobReviewMonitor";
 import { OverlayScrollbars } from "@/components/OverlayScrollbars";
 import { getSiteUrl } from "@/lib/env/server";
 import { AppStartupProvider } from "@/components/AppLoadingScreen";
@@ -52,7 +56,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#0d0d0c",
+  viewportFit: "cover",
+  themeColor: "#000000",
 };
 
 export default function RootLayout({
@@ -78,9 +83,11 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
       </head>
-      <body className={`${outfit.className} antialiased min-h-screen bg-black`}>
+      <body className={`${outfit.className} antialiased min-h-screen`}>
         <AppStartupProvider>
           <AuthProvider>
+            <MarketingTransitions />
+            <DobReviewMonitor />
             <RootAppShell>{children}</RootAppShell>
           </AuthProvider>
         </AppStartupProvider>

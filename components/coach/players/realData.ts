@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase';
 import { calculatePlayerReadinessForDate } from '@/lib/readiness';
 import { generateRecommendation, type RecommendationResult } from '@/lib/recommendations';
 import { analyzeTrainingLoad, calculateSessionLoad } from '@/lib/training-load';
+import { getSessionLabel, getTrainingBodyAreas } from '@/lib/session-types';
 import {
   describePainSignal,
   formatReportedAgo,
@@ -69,6 +70,7 @@ interface TrainingRow {
   session_type: string;
   sprinting: string;
   performance: number | null;
+  body_areas?: string[] | null;
   pain_active: boolean;
   pain_level: number | null;
   is_injury?: boolean | null;
@@ -291,7 +293,6 @@ function isVisibleInCoachPlayerCalendar(
 ): boolean {
   const meta = parseCoachCalendarMeta(row.recurrence_config);
   if (meta?.coachManaged) {
-    if (meta.published === false) return false;
     if (meta.teamId && meta.teamId !== player.teamId) return false;
     if (meta.assignmentScope === 'team') return true;
 
@@ -480,6 +481,7 @@ function toSessionType(value: string): TrainingLog['sessionType'] {
   if (normalized === 'partner') return 'Partner';
   if (normalized === 'cardio') return 'Cardio';
   if (normalized === 'hiit') return 'HIIT';
+  if (normalized === 'injuryprevention' || normalized === 'injury-prevention') return 'InjuryPrevention';
   return 'Other';
 }
 
@@ -521,6 +523,7 @@ function mapTrainingRowsToTrainingLogs(rows: TrainingRow[]): TrainingLog[] {
     intensity: toNumber(row.intensity),
     sprinting: toSprintingOption(row.sprinting),
     performance: row.performance == null ? undefined : toNumber(row.performance),
+    bodyAreas: getTrainingBodyAreas(toSessionType(row.session_type), row.body_areas),
     painActive: Boolean(row.pain_active),
     painLevel: row.pain_level == null ? undefined : toNumber(row.pain_level),
     painNotes: row.pain_notes ?? undefined,
@@ -747,7 +750,7 @@ function buildDatasetForPlayer(params: {
     .sort((first, second) => second.created_at.localeCompare(first.created_at))
     .map((row) => ({
       id: row.id,
-      name: row.session_type || 'Training session',
+      name: getSessionLabel(row.session_type),
       type: row.session_type || 'Training',
       date: row.date,
       scope: 'Individual' as const,
@@ -822,8 +825,8 @@ function buildDatasetForPlayer(params: {
         endTime: end.time,
         kind: 'event',
         title: row.title || row.event_type_id || 'Session',
-        description: row.description ?? undefined,
         eventTypeId: row.event_type_id,
+        description: row.description ?? undefined,
         recurrence,
         recurrenceConfig,
         recurrenceEndDate: row.recurrence_end_date,
@@ -982,6 +985,9 @@ function buildDatasetForPlayer(params: {
       const recurrenceConfig = parseRecurrenceConfig(row.recurrence_config);
       const meta = parseCoachCalendarMeta(row.recurrence_config);
       const assignmentScope = meta?.assignmentScope === 'team' || meta?.assignmentScope === 'player' ? meta.assignmentScope : 'player';
+      const configuredActivity = meta?.coachId
+        ? activityByCoachAndType.get(`${meta.coachId}:${row.event_type_id}`)
+        : undefined;
 
       return {
         id: row.id,
@@ -992,6 +998,9 @@ function buildDatasetForPlayer(params: {
         type: sessionType,
         kind: meta?.kind === 'task' ? 'task' : 'event',
         description: row.description ?? undefined,
+        isActivity: meta?.coachManaged
+          ? configuredActivity ?? (isBuiltInActivityEventType(row.event_type_id) || row.anticipated_intensity != null)
+          : isPlayerCreatedActivityEvent(row, activityByPlayerAndType),
         assignmentScope,
         coachManaged: meta?.coachManaged === true,
         visibleInCoachPlayerCalendar: isVisibleInCoachPlayerCalendar(row, player, activityByPlayerAndType),
@@ -1058,7 +1067,7 @@ export async function loadRealTeamPlayerDatasets(teamId: string): Promise<{ data
       .order('date', { ascending: true }),
     supabase
       .from('training_logs')
-      .select('id, user_id, date, created_at, duration, intensity, session_type, sprinting, performance, pain_active, pain_level, is_injury, notes, pain_notes')
+      .select('id, user_id, date, created_at, duration, intensity, session_type, sprinting, performance, body_areas, pain_active, pain_level, is_injury, notes, pain_notes')
       .in('user_id', playerIds)
       .order('date', { ascending: true }),
     loadCalendarRowsForPlayers(playerIds),
