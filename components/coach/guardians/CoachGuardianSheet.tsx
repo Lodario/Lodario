@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Loader2, MailPlus, RefreshCw, Search, ShieldCheck, X } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
@@ -224,7 +225,7 @@ export function CoachGuardianSheet({ teamId, loadingTeam = false }: { teamId: st
                   const tone = tones[Array.from(row.player_id).reduce((sum, character) => sum + character.charCodeAt(0), 0) % tones.length];
                   return <Fragment key={row.player_id}>{contacts.map((contact, index) => <tr key={contact?.id ?? row.player_id} className="border-b border-white/[0.07] transition-colors last:border-b-0 hover:bg-white/[0.025]">
                     <td className="px-5 py-3">{index === 0 ? <div className="flex items-center gap-3"><span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-gradient-to-br text-xs font-bold ${tone}`}>{initials || 'P'}</span><div><p className="font-medium text-gray-100">{row.player_name}</p><p className="mt-0.5 text-[10px] text-gray-500">{humanize(row.age_policy_category)}</p></div></div> : <span className="pl-[52px] text-xs text-gray-500">{row.player_name}</span>}</td>
-                    <td className="px-3 py-3 text-xs text-gray-300">{row.positions?.join(', ') || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-xs text-gray-300">{row.height_cm ? `${row.height_cm} cm` : '—'}</td><td className="whitespace-nowrap px-3 py-3 text-xs text-gray-300">{row.weight_kg ? `${row.weight_kg} kg` : '—'}</td>
+                    <td className="px-3 py-3 text-xs text-gray-300">{row.positions?.join(', ') || '—'}</td><td className="whitespace-nowrap px-3 py-3 text-xs text-gray-300">{row.height_cm ? `${formatDisplayNumber(row.height_cm)} cm` : '—'}</td><td className="whitespace-nowrap px-3 py-3 text-xs text-gray-300">{row.weight_kg ? `${formatDisplayNumber(row.weight_kg)} kg` : '—'}</td>
                     <td className="px-3 py-3"><p className="text-xs text-gray-200">{contact?.name ?? '—'}</p>{contact && <p className="mt-1 whitespace-nowrap text-[10px] text-gray-500">{humanize(contact.relationship)} · {contact.isPrimary ? 'Primary' : 'Secondary'}</p>}</td>
                     <td className="px-3 py-3 text-xs text-gray-300">{contact?.email ?? '—'}</td>
                     <td className="px-3 py-3"><StatusBadge contact={contact} /></td>

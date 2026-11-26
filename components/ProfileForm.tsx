@@ -15,7 +15,7 @@ import { getPlayerAgeState } from '@/lib/guardian/onboarding';
 import { PUBLIC_BETA_FEATURES } from '@/lib/betaScope.mjs';
 
 export function ProfileForm() {
-  const { profile, saveProfileAsync } = useData();
+  const { profile, saveProfileAsync, refreshCalendarEvents } = useData();
   const { status, updateProfile, flush, retry } = useProfileAutosave(profile, saveProfileAsync);
   const initialized = useRef(false);
 
@@ -135,26 +135,14 @@ export function ProfileForm() {
     try {
       const result = await joinTeamByCode(enteredCode);
 
-      if (result.status === 'joined') {
+      if (result.status === 'joined' || result.status === 'already_member') {
         const resolvedCode = result.inviteCode ?? enteredCode.toUpperCase();
         setTeamCode(resolvedCode);
         updateProfile({ teamCode: resolvedCode });
-        await flush();
+        await Promise.all([flush(), refreshCalendarEvents()]);
         setTeamJoinFeedback({
-          type: 'success',
-          text: result.message || 'Team joined successfully.',
-        });
-        return;
-      }
-
-      if (result.status === 'already_member') {
-        const resolvedCode = result.inviteCode ?? enteredCode.toUpperCase();
-        setTeamCode(resolvedCode);
-        updateProfile({ teamCode: resolvedCode });
-        await flush();
-        setTeamJoinFeedback({
-          type: 'info',
-          text: result.message || 'You are already in this team.',
+          type: result.status === 'joined' ? 'success' : 'info',
+          text: result.message,
         });
         return;
       }

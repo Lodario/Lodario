@@ -11,11 +11,22 @@ export function LandingAccountLink({ variant = 'primary', children, className = 
   className?: string;
 }) {
   const { user, userRole } = useAuth();
-  const signedIn = Boolean(user && userRole);
-  const href = signedIn && userRole ? getDefaultRouteForRole(userRole) : variant === 'signin' ? '/sign-in' : '/player-signup';
 
-  return <Link href={href} data-marketing-transition data-authenticated={signedIn} className={`${variant === 'primary' ? 'landing-button' : 'landing-signin'} ${className}`}>
-    {signedIn ? 'Open your workspace' : children ?? (variant === 'signin' ? 'Log in' : 'Get started free')}
-    {variant === 'primary' && <ArrowRight size={17} aria-hidden="true" />}
+  if (variant === 'signin') {
+    return <Link href="/sign-in" data-marketing-transition className={`landing-signin ${className}`}>{children ?? 'Log in'}</Link>;
+  }
+
+  const workspaceHref = user && userRole ? getDefaultRouteForRole(userRole) : null;
+
+  const accountLink = <Link href={workspaceHref ?? '/player-signup'} data-marketing-transition className={`landing-button ${className}`}>
+    {workspaceHref ? 'Open your workspace' : children ?? 'Get started free'}
+    <ArrowRight size={17} aria-hidden="true" />
   </Link>;
+
+  if (!workspaceHref) return accountLink;
+
+  return <span className="landing-account-actions">
+    {accountLink}
+    <Link href="/player-signup" className="landing-signup-link" data-marketing-transition>Sign Up</Link>
+  </span>;
 }

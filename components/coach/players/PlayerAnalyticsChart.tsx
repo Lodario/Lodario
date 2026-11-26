@@ -1,5 +1,6 @@
 import { chartPoint, chartActivePoint } from '@/lib/chartPoints';
 import { coachTextColor } from '@/lib/coach/theme';
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import {
   Bar,
   CartesianGrid,
@@ -12,7 +13,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 interface AnalyticsSeries {
@@ -49,24 +50,83 @@ interface TooltipPortalProps {
 }
 
 function ChartTooltipPortal({ active, coordinate, label, payload, chartContainer }: TooltipPortalProps) {
-  if (!active || !coordinate || !payload?.length || !chartContainer || typeof document === 'undefined') {
-    return null;
-  }
+  const tooltipRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<{ left: number; top: number; maxWidth: number } | null>(null);
+  const showTooltip = Boolean(active && coordinate && payload?.length && chartContainer);
+  const x = coordinate?.x ?? 0;
+  const y = coordinate?.y ?? 0;
 
-  const chartBounds = chartContainer.getBoundingClientRect();
-  const left = chartBounds.left + (coordinate.x ?? 0) + 12;
-  const top = chartBounds.top + (coordinate.y ?? 0) + 12;
+  useLayoutEffect(() => {
+    const tooltip = tooltipRef.current;
+    if (!showTooltip || !tooltip || !chartContainer) return;
+
+    const positionTooltip = () => {
+      const margin = 8;
+      const offset = 12;
+      const viewport = window.visualViewport;
+      const leftEdge = (viewport?.offsetLeft ?? 0) + margin;
+      const layoutWidth = document.documentElement.clientWidth;
+      const rightEdge = Math.min(layoutWidth, (viewport?.offsetLeft ?? 0) + (viewport?.width ?? layoutWidth)) - margin;
+      const maxWidth = Math.max(0, Math.min(240, rightEdge - leftEdge));
+      tooltip.style.maxWidth = `${maxWidth}px`;
+
+      // Measure the box at its natural width before moving it. Its transform
+      // changes where it paints without shrinking its layout width at the edge.
+      const { width } = tooltip.getBoundingClientRect();
+      const chartBounds = chartContainer.getBoundingClientRect();
+      const anchorX = chartBounds.left + x;
+      const rightStart = anchorX + offset;
+      const lastStart = rightEdge - width;
+      const preferredStart = rightStart <= lastStart ? rightStart : anchorX - offset - width;
+      const left = Math.max(leftEdge, Math.min(lastStart, preferredStart));
+      const top = chartBounds.top + y + offset;
+      setPlacement(previous => previous?.left === left && previous.top === top && previous.maxWidth === maxWidth
+        ? previous : { left, top, maxWidth });
+    };
+
+    positionTooltip();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionTooltip);
+    observer?.observe(tooltip);
+    observer?.observe(chartContainer);
+    window.addEventListener('resize', positionTooltip);
+    window.addEventListener('scroll', positionTooltip, true);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', positionTooltip);
+    viewport?.addEventListener('scroll', positionTooltip);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', positionTooltip);
+      window.removeEventListener('scroll', positionTooltip, true);
+      viewport?.removeEventListener('resize', positionTooltip);
+      viewport?.removeEventListener('scroll', positionTooltip);
+    };
+  }, [chartContainer, showTooltip, x, y, label, payload]);
+
+  if (!showTooltip || !payload || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
-      className="pointer-events-none fixed max-w-[240px] rounded-[10px] border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] p-3 text-xs shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
-      style={{ left, top, zIndex: 2147483647 }}
+      ref={tooltipRef}
+      className="pointer-events-none rounded-[10px] border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--surface-shell-rgb),0.98)] p-3 text-xs shadow-[0_18px_36px_rgba(0,0,0,0.42)]"
+      style={{
+        position: 'fixed',
+        left: 0,
+        top: 0,
+        width: 'max-content',
+        maxWidth: placement?.maxWidth ?? 240,
+        overflowWrap: 'anywhere',
+        visibility: placement ? 'visible' : 'hidden',
+        transform: placement ? `translate(${placement.left}px, ${placement.top}px)` : undefined,
+        zIndex: 2147483647,
+      }}
     >
-      <p className="mb-2 text-sm font-semibold text-white">{label}</p>
+      <p className="mb-2 text-sm font-semibold text-white">{formatDisplayNumber(label)}</p>
       <div className="space-y-2">
         {payload.map((item) => (
           <p key={`${item.name}-${item.value}`} className="font-semibold" style={{ color: coachTextColor(item.color) }}>
-            {item.name} : {item.value}
+            {formatDisplayNumber(item.name)} : {typeof item.value === 'object'
+              ? item.value.map(formatDisplayNumber).join('–')
+              : formatDisplayNumber(item.value)}
           </p>
         ))}
       </div>
@@ -147,6 +207,7 @@ export function PlayerAnalyticsChart({
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.06)" vertical={false} />
               <XAxis dataKey="label" stroke="var(--design-chart-axis,gray)" fontSize={10} tickLine={false} axisLine={false} />
               <YAxis
+                tickFormatter={formatDisplayNumber}
                 yAxisId="left"
                 stroke="var(--design-chart-axis,gray)"
                 fontSize={10}
@@ -156,6 +217,7 @@ export function PlayerAnalyticsChart({
               />
               {hasRightAxis ? (
                 <YAxis
+                  tickFormatter={formatDisplayNumber}
                   yAxisId="right"
                   orientation="right"
                   stroke="var(--design-chart-axis,gray)"
@@ -211,6 +273,7 @@ export function PlayerAnalyticsChart({
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.06)" vertical={false} />
               <XAxis dataKey="label" stroke="var(--design-chart-axis,gray)" fontSize={10} tickLine={false} axisLine={false} />
               <YAxis
+                tickFormatter={formatDisplayNumber}
                 yAxisId="left"
                 stroke="var(--design-chart-axis,gray)"
                 fontSize={10}
@@ -220,6 +283,7 @@ export function PlayerAnalyticsChart({
               />
               {hasRightAxis ? (
                 <YAxis
+                  tickFormatter={formatDisplayNumber}
                   yAxisId="right"
                   orientation="right"
                   stroke="var(--design-chart-axis,gray)"

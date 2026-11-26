@@ -321,6 +321,17 @@ html::-webkit-scrollbar, body::-webkit-scrollbar,
 .agenda-event-actions > span { color: var(--status-green); font-size: 12px; }
 .agenda-empty { padding: 28px 16px; border: 1px dashed #ffffff20; border-radius: 14px; text-align: center; color: #aaa; font-size: 13px; }
 .agenda-empty button { margin-top: 14px; }
+.coach-calendar-agenda .agenda-days button { color: var(--foreground); }
+.coach-calendar-agenda .agenda-days button strong { color: inherit; }
+.coach-calendar-agenda .agenda-days button[aria-pressed=true] { color: #25220f; }
+.coach-calendar-agenda .agenda-event { background: var(--card-bg); }
+.coach-calendar-agenda .agenda-event[data-selected=true] { box-shadow: inset 0 0 0 1px var(--accent-primary); }
+.coach-calendar-agenda :is(.agenda-event, .agenda-event-details, .agenda-empty, .agenda-event-actions button, .agenda-empty button) { border-color: rgba(var(--design-neutral-rgb,255,255,255),.15); }
+.coach-calendar-agenda :is(.agenda-heading > span, .agenda-event-copy > span, .agenda-event-description, .agenda-empty) { color: var(--foreground); }
+.coach-calendar-agenda :is(.agenda-event-actions button, .agenda-empty button) { color: var(--foreground); }
+.coach-week-panel { min-height: 620px; height: clamp(620px, 60vw, 760px); }
+.coach-week-hours { overflow-anchor: none; }
+.coach-week-hours > [data-hour] { height: max(40px, calc(100% / var(--visible-calendar-hours))); }
 @media (max-width: 360px) {
   .logging-screen { padding-left: 10px; padding-right: 10px; }
   .log-card { padding-left: 11px; padding-right: 11px; }

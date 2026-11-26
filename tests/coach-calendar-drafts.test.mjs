@@ -89,10 +89,10 @@ test('team drafts are retained and grouped across player replicas with edit IDs 
   assert.equal(first.calendarEvents[0].eventTypeId, 'custom-speed');
 });
 
-test('drafts render in Day and Week in both coach calendars, using the same colour and a theme-aware outline', () => {
+test('drafts render in Agenda and Week, including when a previous Day preference falls back to Agenda', () => {
   const data = dataset([calendarRow('Draft training', { scope: 'team' })]);
   const item = buildTeamCalendarDataFromPlayers('team-a', [data]).items[0];
-  for (const view of ['Day', 'Week']) {
+  for (const view of ['Day', 'Week', 'Agenda']) {
     const calendars = loader({ '@/lib/usePersistedState': { usePersistedState: (key, initial) => [key.endsWith(':view') ? view : key.endsWith(':date') ? date : initial, () => {}] } });
     for (const [file, name, props] of [
       ['components/coach/players/PlayerCalendar.tsx', 'PlayerCalendar', { events: data.calendarEvents }],
@@ -103,7 +103,8 @@ test('drafts render in Day and Week in both coach calendars, using the same colo
         const html = renderToStaticMarkup(React.createElement('div', { className: theme === 'light' ? 'coach-neutral-inversion' : '' }, React.createElement(Component, props)));
         assert.match(html, /Draft training/);
         assert.match(html, / · Draft/);
-        assert.match(html, /background-color:#22c55e/);
+        if (view !== 'Week') assert.match(html, /Days of the week/);
+        assert.match(html, view === 'Week' ? /background-color:#22c55e/ : /border-left-color:#22c55e/);
         assert.match(html, /outline:2px dashed var\(--foreground\)/);
       }
       const publishedProps = name === 'PlayerCalendar' ? { events: data.calendarEvents.map(event => ({ ...event, isDraft: false })) } : { items: [{ ...item, isDraft: false }] };

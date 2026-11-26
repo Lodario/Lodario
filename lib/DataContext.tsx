@@ -21,6 +21,7 @@ interface DataContextType {
   saveWellnessLog: (log: WellnessLog) => Promise<void>;
   saveTrainingLog: (log: TrainingLog) => Promise<void>;
   deleteTrainingLog: (logId: string) => void;
+  refreshCalendarEvents: () => Promise<void>;
   saveCalendarEvent: (event: CalendarEvent) => void;
   deleteCalendarEvent: (eventId: string) => void;
   saveCalendarEventColorOverride: (override: CalendarEventColorOverride) => void;
@@ -43,6 +44,7 @@ const defaultContext: DataContextType = {
   saveWellnessLog: async () => {},
   saveTrainingLog: async () => {},
   deleteTrainingLog: () => {},
+  refreshCalendarEvents: async () => {},
   saveCalendarEvent: () => {},
   deleteCalendarEvent: () => {},
   saveCalendarEventColorOverride: () => {},
@@ -57,13 +59,13 @@ const DataContext = createContext<DataContextType>(defaultContext);
 export const useData = () => useContext(DataContext);
 
 export const DataProvider = ({ children }: { children: ReactNode }) => {
-  const { user } = useAuth();
+  const { user, userRole } = useAuth();
   const userId = user?.id;
   const activeUserId = useRef(userId);
   activeUserId.current = userId;
   const profileWrites = useRef<Promise<void>>(Promise.resolve());
 
-  const [data, setData] = useState<Omit<DataContextType, 'saveProfile' | 'saveProfileAsync' | 'saveWellnessLog' | 'saveTrainingLog' | 'deleteTrainingLog' | 'saveCalendarEvent' | 'deleteCalendarEvent' | 'saveCalendarEventColorOverride' | 'saveCustomEventType' | 'deleteCustomEventType' | 'saveInjury'>>({
+  const [data, setData] = useState<Omit<DataContextType, 'saveProfile' | 'saveProfileAsync' | 'saveWellnessLog' | 'saveTrainingLog' | 'deleteTrainingLog' | 'refreshCalendarEvents' | 'saveCalendarEvent' | 'deleteCalendarEvent' | 'saveCalendarEventColorOverride' | 'saveCustomEventType' | 'deleteCustomEventType' | 'saveInjury'>>({
     profile: null,
     wellnessLogs: {},
     trainingLogs: [],
@@ -90,6 +92,7 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
 
+    let active = true;
     const loadData = async () => {
       setData(prev => ({ ...prev, isLoading: true }));
 
@@ -98,7 +101,7 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
         : { data: false };
       if (restricted === true) {
         const profile = await StorageService.getProfile();
-        setData({ profile, wellnessLogs: {}, trainingLogs: [], calendarEvents: [], calendarEventColorOverrides: [], customEventTypes: [], injuries: [], isLoading: false });
+        if (active) setData({ profile, wellnessLogs: {}, trainingLogs: [], calendarEvents: [], calendarEventColorOverrides: [], customEventTypes: [], injuries: [], isLoading: false });
         return;
       }
 
@@ -106,13 +109,13 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
         StorageService.getProfile(),
         StorageService.getWellnessLogs(),
         StorageService.getTrainingLogs(),
-        StorageService.getCalendarEvents(),
+        StorageService.getCalendarEvents({ syncTeamCalendar: userRole === 'player' }),
         StorageService.getCalendarEventColorOverrides(),
         StorageService.getCustomEventTypes(),
         StorageService.getInjuries(),
       ]);
 
-      setData({
+      if (active) setData({
         profile,
         wellnessLogs,
         trainingLogs,
@@ -125,7 +128,14 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
     };
 
     loadData();
-  }, [userId]);
+    return () => { active = false; };
+  }, [userId, userRole]);
+
+  const refreshCalendarEvents = useCallback(async () => {
+    if (!userId || userRole !== 'player') return;
+    const calendarEvents = await StorageService.getCalendarEvents({ syncTeamCalendar: true });
+    if (activeUserId.current === userId) setData(prev => ({ ...prev, calendarEvents }));
+  }, [userId, userRole]);
 
   const saveProfile = useCallback((profile: UserProfile) => {
     if (!userId) return;
@@ -251,6 +261,7 @@ export const DataProvider = ({ children }: { children: ReactNode }) => {
         saveWellnessLog,
         saveTrainingLog,
         deleteTrainingLog,
+        refreshCalendarEvents,
         saveCalendarEvent,
         deleteCalendarEvent,
         saveCalendarEventColorOverride,

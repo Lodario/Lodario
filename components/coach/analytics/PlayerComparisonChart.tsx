@@ -1,4 +1,5 @@
 import { coachTextColor } from '@/lib/coach/theme';
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import {
   Bar,
   BarChart,
@@ -48,6 +49,7 @@ export function PlayerComparisonChart({ graphNumber, metric, players }: PlayerCo
             <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.06)" vertical={false} />
             <XAxis dataKey="label" stroke="var(--design-chart-axis,gray)" fontSize={10} tickLine={false} axisLine={false} />
             <YAxis
+              tickFormatter={formatDisplayNumber}
               stroke="var(--design-chart-axis,gray)"
               fontSize={10}
               tickLine={false}

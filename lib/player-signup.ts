@@ -1,4 +1,4 @@
-import { format } from 'date-fns';
+import { addDays, format, startOfDay, startOfWeek } from 'date-fns';
 import { isAutomaticInjuryPainLevel } from './injury-status';
 import type { WellnessLog } from './types';
 
@@ -9,6 +9,11 @@ export const WELLNESS_TIPS = [
 export const PROCESSING_DURATION_MS = 6500;
 export const PRIORITY_OPTIONS = ['Speed', 'Acceleration', 'Finishing', 'Dribbling', 'Control', 'Passing', 'Reflexes', 'Decision-making', 'Stamina', 'Strength'] as const;
 export const PLAYER_GOALS = ['Avoid overload and injury', 'Know how hard to train', 'Track my progress', 'Improve recovery', 'Keep my coach updated', 'Build better habits'] as const;
+
+export function firstSignupScheduleDate(day: number, now: Date): Date {
+  const dayThisWeek = addDays(startOfWeek(now, { weekStartsOn: 1 }), day - 1);
+  return dayThisWeek < startOfDay(now) ? addDays(dayThisWeek, 7) : dayThisWeek;
+}
 
 const CHECKPOINT_STEPS = ['goals','measurements','positions','sleep','energy','fatigue','stress','pain','processing','result','schedule','notifications'] as const;
 export type PlayerSignupCheckpoint = {

@@ -5,7 +5,7 @@ import Module, { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import React from 'react';
-import { format, subDays } from 'date-fns';
+import { addDays, addWeeks, format, startOfWeek, subDays } from 'date-fns';
 import ts from 'typescript';
 
 test('body-area controls stay hidden and no selections are submitted for conditioning types', async () => {
@@ -177,6 +177,93 @@ const event = {
 };
 const defaultData = { calendarEvents: [event], calendarEventColorOverrides: [], customEventTypes: [], trainingLogs: [] };
 
+test('dashboard previews cap at three and count unseen updates while the expanded list scrolls', t => {
+  const previousObserver = globalThis.IntersectionObserver;
+  let updateVisibility;
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { updateVisibility = callback; }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  };
+  t.after(() => {
+    if (previousObserver === undefined) delete globalThis.IntersectionObserver;
+    else globalThis.IntersectionObserver = previousObserver;
+  });
+
+  const h = harness();
+  const { DashboardUpdates } = h.load('components/coach/dashboard/DashboardUpdates.tsx');
+  const items = Array.from({ length: 10 }, (_, index) => ({ readKey: String(index) }));
+  const props = { items, label: 'recent alerts', storageKey: 'test-seen', renderItem: item => item.readKey };
+  const rows = tree => elements(tree, node => node.props?.['data-dashboard-update'] != null);
+  const toggle = tree => elements(tree, node => node.type === 'button')[0];
+  const scrollport = { scrollTop: 0, querySelectorAll: () => rows(tree).map(node => ({ dataset: { dashboardUpdate: node.props['data-dashboard-update'] } })) };
+  let tree = h.render(DashboardUpdates, props);
+  const show = targetRows => updateVisibility(targetRows.map(node => ({
+    target: { dataset: { dashboardUpdate: node.props['data-dashboard-update'] } },
+    isIntersecting: true,
+    intersectionRatio: 1,
+  })));
+  elements(tree, node => node.props?.id)[0].ref.current = scrollport;
+  h.flush();
+  assert.equal(rows(tree).length, 3);
+  show(rows(tree));
+  tree = h.render(DashboardUpdates, props);
+  assert.equal(toggle(tree).props['aria-label'], 'Show more recent alerts, 7 unread');
+  toggle(tree).props.onClick();
+  tree = h.render(DashboardUpdates, props);
+  h.flush();
+  assert.equal(rows(tree).length, 10);
+  assert.match(elements(tree, node => node.props?.role === 'region')[0].props.className, /overflow-y-auto/);
+  show(rows(tree).slice(3, 5));
+  scrollport.scrollTop = 250;
+  toggle(tree).props.onClick();
+  tree = h.render(DashboardUpdates, props);
+  assert.equal(scrollport.scrollTop, 0);
+  assert.equal(rows(tree).length, 3);
+  assert.equal(toggle(tree).props['aria-label'], 'Show more recent alerts, 5 unread');
+  for (const count of [0, 2, 3]) {
+    const smallList = h.render(DashboardUpdates, { ...props, items: items.slice(0, count) });
+    assert.equal(rows(smallList).length, count);
+    assert.equal(toggle(smallList), undefined);
+  }
+});
+
+test('dashboard hands both lists their full chronological results', () => {
+  const teams = [{id: 'first-team', name: 'First Team', code: 'FIRST'}, {id: 'second-team', name: 'Second Team', code: 'SECOND'}];
+  const today = format(new Date(), 'yyyy-MM-dd');
+  const days = Array.from({ length: 10 }, (_, i) => format(addDays(new Date(), i + 1), 'yyyy-MM-dd'));
+  const upcoming = [...days].reverse().map((date, i) => ({
+    id: `activity-${i}`, teamId: teams[i % 2].id, title: `Event ${date}`, type: 'training', kind: 'event',
+    date, startTime: '17:00', endTime: '18:00', status: 'upcoming',
+  }));
+  upcoming.push({ ...upcoming[0], id: 'recurring', title: 'Daily session', date: format(subDays(new Date(), 2), 'yyyy-MM-dd'),
+    recurrence: 'daily', excludedDates: [today], startTime: '08:00', endTime: '09:00' });
+  const alerts = days.map((date, i) => ({
+    id: `alert-${i}`, teamId: teams[i % 2].id, description: `Alert ${i}`, playerName: 'Test Player',
+    createdAt: `${date}T17:00:00`, reportedAgo: 'recently', status: 'active',
+  }));
+  const h = harness({ customEventTypes: [] }, {
+    '@/lib/coach/selectedTeam': { useCoachTeam: () => ({ teams, selectedTeam: teams[0], selectedTeamId: teams[0].id }) },
+    '@/lib/coach/teamInsights': {
+      useCoachAllTeamsCalendarItems: () => ({ items: upcoming }),
+      useCoachTeamInjuryAlerts: () => ({ alerts }),
+      useCoachTeamProfileAverages: () => ({ averagesByTeamId: {} }),
+    },
+    '@/components/coach/attendance/CoachAttendanceModal': {},
+    '@/components/AppLoadingScreen': {},
+  });
+  const { CoachDashboardPage } = h.load('components/coach/dashboard/CoachDashboardPage.tsx');
+  const panels = elements(h.render(CoachDashboardPage), node => node.type?.name === 'DashboardUpdates');
+  const activities = panels[0].props.items;
+  assert.equal(activities.length, 11);
+  assert.equal(activities[0].instanceDate, days[0]);
+  assert.equal(activities[0].title, 'Daily session');
+  assert.deepEqual(activities.slice(1).map(item => item.instanceDate), days);
+  assert.equal(panels[1].props.items.length, 10);
+  assert.deepEqual(panels[1].props.items.map(item => item.id), alerts.toReversed().map(item => item.id + '-injury'));
+});
+
 test('initial reference is one hour before the earliest event, capped at 2pm, with all 24 hours retained', () => {
   const { CALENDAR_HOURS, getCalendarInitialHour } = harness().load('lib/calendar/schedule.ts');
   assert.deepEqual(CALENDAR_HOURS, Array.from({ length: 24 }, (_, hour) => hour));
@@ -264,35 +351,195 @@ test('player Agenda replaces Day with seven selectable dates and expandable occu
   assert.equal(elements(card, node => node.props?.['aria-expanded'] === true).length, 1);
   assert.equal(elements(card, node => node.props?.className === 'agenda-event-details')[0].props.hidden, false);
 });
+
+test('player Calendar points to next week when a weekly training plan starts there', () => {
+  const monday = addWeeks(startOfWeek(new Date(), { weekStartsOn: 1 }), 1);
+  const sundayKey = format(addDays(monday, -1), 'yyyy-MM-dd');
+  const tuesdayKey = format(addDays(monday, 1), 'yyyy-MM-dd');
+  const h = harness({ ...defaultData, calendarEvents: [
+    { ...event, id: 'signup-match', eventTypeId: 'match', start: `${sundayKey}T15:00`, end: `${sundayKey}T16:45`, recurrence: 'weekly', recurrenceConfig: { days: [7] } },
+    { ...event, id: 'signup-training', eventTypeId: 'team-training', start: `${tuesdayKey}T18:00`, end: `${tuesdayKey}T19:30`, recurrence: 'weekly', recurrenceConfig: { days: [2] } },
+  ] });
+  const Page = h.load('app/calendar/page.tsx').default;
+  const findNextWeek = tree => elements(tree, node => node.type === 'button' && text(node) === 'View next week');
+  const [nextWeek] = findNextWeek(h.render(Page));
+  assert.ok(nextWeek);
+  nextWeek.props.onClick();
+  const page = h.render(Page);
+  assert.match(text(page), new RegExp(`Week of ${format(monday, 'MMM d')}`));
+  assert.equal(findNextWeek(page).length, 0);
+});
+
 for (const [filename, exportName, collection] of [
   ['components/coach/calendar/TeamCalendar.tsx', 'TeamCalendar', 'items'],
   ['components/coach/players/PlayerCalendar.tsx', 'PlayerCalendar', 'events'],
 ]) {
-  test(`${exportName} day and week use occurrence hours and preserve event type colours`, () => {
+  test(`${exportName} agenda and week preserve occurrence details, draft actions and calendar scrolling`, () => {
     const today = new Date();
     const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
     const h = harness();
     const Component = h.load(filename)[exportName];
+    let selected;
     const props = { [collection]: [{ id: 'custom', title: 'Practice', type: 'training', eventTypeId: 'custom-practice', date,
-      startTime: '15:00', endTime: '16:00', kind: 'event', visibleInCoachPlayerCalendar: true }], eventTypeColors: { 'custom-practice': '#845ef7' } };
+      startTime: '15:00', endTime: '16:00', kind: 'event', visibleInCoachPlayerCalendar: true, isDraft: true, coachManaged: true }],
+      eventTypeColors: { 'custom-practice': '#845ef7' }, onEditEvent() {},
+      onSelectItem: (item, instanceDate) => { selected = { item, instanceDate }; } };
     const parent = h.render(Component, props);
-    const schedules = elements(parent, node => ['DaySchedule', 'WeekSchedule'].includes(node.type?.name));
-    assert.equal(schedules.length, 2);
-    for (const schedule of schedules) {
-      const tree = h.render(schedule.type, schedule.props);
-      assertFullDay(tree);
-      assert.ok(elements(tree, node => node.props?.style?.backgroundColor?.includes('#845ef7')).length);
-      const container = scrollContainer();
-      elements(tree, node => node.props?.className?.includes('overflow-y-auto'))[0].ref.current = container;
-      h.flush();
-      assert.equal(container.scrollTop, 14 * 40);
-      container.scrollTop = 80;
-      h.render(schedule.type, { ...schedule.props, ...(schedule.props.currentDate ? { currentDate: new Date(today) } : { date: new Date(today) }) });
-      h.flush();
-      assert.equal(container.scrollTop, 80);
+    const [schedule] = elements(parent, node => node.type?.name === 'WeekSchedule');
+    const tree = h.render(schedule.type, schedule.props);
+    assertFullDay(tree);
+    assert.match(tree.props.className, /overflow-x-auto/);
+    assert.ok(elements(tree, node => node.props?.style?.backgroundColor?.includes('#845ef7')).length);
+    const container = scrollContainer();
+    elements(tree, node => node.props?.className?.includes('overflow-y-auto'))[0].ref.current = container;
+    h.flush();
+    assert.equal(container.scrollTop, (collection === 'items' ? 14 : 9) * 40);
+    container.scrollTop = 80;
+    h.render(schedule.type, { ...schedule.props, currentDate: new Date(today) });
+    h.flush();
+    assert.equal(container.scrollTop, 80);
+
+    assert.equal(elements(parent, node => node.type === 'button' && text(node) === 'Day').length, 0);
+    elements(parent, node => node.type === 'button' && text(node) === 'Agenda')[0].props.onClick();
+    const [agenda] = elements(h.render(Component, props), node => node.type?.name === 'CoachCalendarAgenda');
+    const agendaTree = h.render(agenda.type, agenda.props);
+    const [dayStrip] = elements(agendaTree, node => node.props?.['aria-label'] === 'Days of the week');
+    assert.equal(elements(dayStrip, node => node.type === 'button').length, 7);
+    const [card] = elements(agendaTree, node => node.type?.name === 'CoachAgendaCard');
+    const cardTree = h.render(card.type, card.props);
+    assert.match(text(cardTree), /Practice · Draft/);
+    assert.match(text(cardTree), /15:00–16:00/);
+    assert.equal(cardTree.props.style.borderLeftColor, '#845ef7');
+    elements(cardTree, node => node.props?.['aria-expanded'] === false)[0].props.onClick();
+    const [review] = elements(h.render(card.type, card.props), node => node.type === 'button' && text(node) === 'Review draft');
+    review.props.onClick();
+    if (collection === 'items') {
+      assert.equal(selected.item.id, 'custom');
+      assert.equal(selected.instanceDate, date);
+    } else {
+      const [details] = elements(h.render(Component, props), node => node.type?.name === 'PlayerEventDetailsModal');
+      assert.equal(details.props.occurrence.instanceDate, date);
     }
+    const [nextWeek] = elements(h.render(Component, props), node => node.props?.['aria-label'] === 'Next week');
+    nextWeek.props.onClick();
+    const [nextAgenda] = elements(h.render(Component, props), node => node.type?.name === 'CoachCalendarAgenda');
+    assert.equal(format(nextAgenda.props.date, 'yyyy-MM-dd'), format(addWeeks(today, 1), 'yyyy-MM-dd'));
   });
 }
+
+test('coach attendance buttons open the selected occurrence on Dashboard, Team Calendar and Players', () => {
+  const date = format(new Date(), 'yyyy-MM-dd');
+  const session = { id: 'training', title: 'Training', type: 'training', date, startTime: '15:00', endTime: '16:00', kind: 'event', visibleInCoachPlayerCalendar: true, coachManaged: true };
+  for (const [file, name, readOnly] of [
+    ['components/coach/calendar/TeamCalendar.tsx', 'TeamCalendar', true],
+    ['components/coach/calendar/TeamCalendar.tsx', 'TeamCalendar', false],
+    ['components/coach/players/PlayerCalendar.tsx', 'PlayerCalendar', false],
+  ]) {
+    const h = harness();
+    const Calendar = h.load(file)[name];
+    const playerCalendar = name === 'PlayerCalendar';
+    const key = playerCalendar ? 'events' : 'items';
+    const attended = [];
+    const props = {
+      [key]: [session],
+      onSelectItem: readOnly ? undefined : () => assert.fail('Attendance should not open the team editor'),
+      attendanceAction: playerCalendar ? {
+        isAvailable: occurrence => !occurrence.event.isDraft,
+        onOpen: occurrence => attended.push([occurrence.event.id, occurrence.instanceDate]),
+      } : {
+        isAvailable: item => !item.isDraft,
+        onOpen: (item, instanceDate) => attended.push([item.id, instanceDate]),
+      },
+    };
+    const week = h.render(Calendar, props);
+    if (readOnly) {
+      const [grid] = elements(week, node => node.type?.name === 'WeekSchedule');
+      grid.props.onSelectItem(session, date);
+      assert.deepEqual(attended.pop(), ['training', date]);
+    }
+    elements(week, node => node.type === 'button' && text(node) === 'Agenda')[0].props.onClick();
+    const [agenda] = elements(h.render(Calendar, props), node => node.type?.name === 'CoachCalendarAgenda');
+    const [entry] = elements(h.render(agenda.type, agenda.props), node => node.type?.name === 'CoachAgendaCard');
+    const initialCard = h.render(entry.type, entry.props);
+    elements(initialCard, node => node.props?.['aria-expanded'] === false)[0].props.onClick();
+    const [attendance] = elements(h.render(entry.type, entry.props), node => node.type === 'button' && text(node) === 'View attendance');
+    attendance.props.onClick();
+    assert.deepEqual(attended, [['training', date]]);
+    const [draftAgenda] = elements(h.render(Calendar, { ...props, [key]: [{ ...session, isDraft: true }] }), node => node.type?.name === 'CoachCalendarAgenda');
+    assert.equal(draftAgenda.props.entries[0].onViewAttendance, undefined);
+  }
+});
+
+test('coach week grids share responsive sizing and open at 9am for editors or 2pm elsewhere', () => {
+  const date = format(new Date(), 'yyyy-MM-dd');
+  const testEvent = { id: 'training', title: 'Training', type: 'training', date, endTime: '17:00', kind: 'event', visibleInCoachPlayerCalendar: true };
+  for (const [filename, exportName, collection, editing] of [
+    ['components/coach/calendar/TeamCalendar.tsx', 'TeamCalendar', 'items', true],
+    ['components/coach/players/PlayerCalendar.tsx', 'PlayerCalendar', 'events', true],
+    ['components/coach/calendar/TeamCalendar.tsx', 'TeamCalendar', 'items', false],
+    ['components/coach/players/PlayerCalendar.tsx', 'PlayerCalendar', 'events', false],
+  ]) {
+    const h = harness();
+    const Calendar = h.load(filename)[exportName];
+    const container = scrollContainer();
+    const editingProps = editing ? collection === 'items' ? { defaultOpeningHour: 9 } : { onEditEvent() {} } : {};
+    for (const [startTime, editorStart, summaryStart] of [['16:00', 9, 14], ['14:00', 9, 14], ['09:00', 9, 8], ['07:00', 6, 6], [null, 9, 14]]) {
+      const parent = h.render(Calendar, { [collection]: startTime ? [{ ...testEvent, startTime }] : [], ...editingProps });
+      const [week] = elements(parent, node => node.type?.name === 'WeekSchedule');
+      const weekTree = h.render(week.type, week.props);
+      assertFullDay(weekTree);
+      const [viewport] = elements(weekTree, node => node.props?.className?.includes('overflow-y-auto'));
+      const openingHour = editing ? editorStart : summaryStart;
+      assert.match(parent.props.className, /coach-week-panel/);
+      assert.match(viewport.props.className, /coach-week-hours/);
+      assert.equal(viewport.props.style['--visible-calendar-hours'], 24 - openingHour);
+      viewport.ref.current = container;
+      h.flush();
+      assert.equal(container.scrollTop, openingHour * 40);
+    }
+  }
+});
+
+test('editor viewport keeps the same hour when its rows get taller or shorter', t => {
+  const previous = globalThis.ResizeObserver;
+  let resize;
+  let scroll;
+  let rowHeight = 40;
+  globalThis.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe() {}
+    disconnect() {}
+  };
+  t.after(() => {
+    if (previous === undefined) delete globalThis.ResizeObserver;
+    else globalThis.ResizeObserver = previous;
+  });
+
+  const h = harness();
+  const { useCalendarViewport } = h.load('hooks/useCalendarViewport.ts');
+  const ref = h.render(() => useCalendarViewport('editor-week', 9, true));
+  ref.current = {
+    scrollTop: 0,
+    addEventListener(_name, callback) { scroll = callback; },
+    removeEventListener() {},
+    querySelector(selector) {
+      const hour = Number(selector.match(/data-hour="(\d+)"/)[1]);
+      return { offsetTop: 60 + hour * rowHeight, getBoundingClientRect: () => ({ height: rowHeight }) };
+    },
+  };
+  h.flush();
+  assert.equal(ref.current.scrollTop, 360);
+  rowHeight = 56;
+  resize();
+  assert.equal(ref.current.scrollTop, 504);
+  ref.current.scrollTop = 5.5 * rowHeight;
+  scroll();
+  rowHeight = 40;
+  ref.current.scrollTop = 290; // An automatic scroll event from the layout change.
+  scroll();
+  resize();
+  assert.equal(ref.current.scrollTop, 220);
+});
 
 test('details picker and calendar agree on saved colour, precedence, and unknown coach types', () => {
   const data = { ...defaultData, calendarEventColorOverrides: [{ scope: 'event', eventId: event.id, color: '#845ef7' }] };
@@ -314,6 +561,35 @@ test('details picker and calendar agree on saved colour, precedence, and unknown
   assert.equal(resolveCalendarEventColor(event, 'training', overrides.slice(0, 1), []), '#111111');
   assert.equal(resolveCalendarEventColor(event, 'training', [], []), '#845ef7');
   assert.equal(resolveCalendarEventColor({ ...event, color: '#abcdef' }, 'training', [], []), '#abcdef');
+});
+
+test('training log cards show the linked occurrence title and give coach-created events their own label', () => {
+  const now = new Date();
+  const date = format(now, 'yyyy-MM-dd');
+  const occurrenceDate = format(subDays(now, 1), 'yyyy-MM-dd');
+  const log = { date, sessionType: 'Team', duration: 60, intensity: 5 };
+  const h = harness({
+    ...defaultData,
+    wellnessLogs: {},
+    calendarEvents: [
+      { ...event, title: 'Regular practice', start: `${occurrenceDate}T15:00`, end: `${occurrenceDate}T16:30`,
+        recurrence: 'daily', overrides: { [occurrenceDate]: { title: 'Match preparation' } } },
+      { ...event, id: 'personal', title: 'Extra session', start: `${date}T15:00`, end: `${date}T16:30`, recurrenceConfig: {} },
+    ],
+    trainingLogs: [
+      { ...log, id: 'coach-log', calendarEventId: event.id, calendarEventDate: occurrenceDate },
+      { ...log, id: 'personal-log', calendarEventId: 'personal' },
+      { ...log, id: 'unlinked-log' },
+      { ...log, id: 'deleted-event-log', calendarEventId: 'removed' },
+    ],
+  });
+  const tree = h.render(h.load('app/log/page.tsx').default);
+  const fields = elements(tree, node => node.type === 'p').map(text);
+  assert.deepEqual(fields.filter(field => field.startsWith('Title')), ['Title (by coach)', 'Title', 'Title', 'Title']);
+  assert.deepEqual(fields.filter(field => ['Match preparation', 'Extra session', 'No linked event', 'Event unavailable'].includes(field)),
+    ['Match preparation', 'Extra session', 'No linked event', 'Event unavailable']);
+  assert.ok(!fields.includes('Team training'));
+  assert.equal(elements(tree, node => node.type === 'h3' && text(node).trim() === 'Team training').length, 4);
 });
 
 test('delete closes the options menu and offers equal-width delete/cancel actions without deleting early', () => {

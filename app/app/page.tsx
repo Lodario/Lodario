@@ -376,7 +376,7 @@ export default function Home() {
         <div className="mb-5 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
           <ShieldAlert className="shrink-0 text-[var(--status-red)]" size={20} />
           <p className="text-xs leading-relaxed text-gray-200">
-            {load.hasAutoInjury ? 'Pain reported' : 'Active injury'} Â· Follow recovery guidance.
+            {load.hasAutoInjury ? 'Pain reported' : 'Active injury'} &middot; Follow recovery guidance.
           </p>
         </div>
       ) : null}

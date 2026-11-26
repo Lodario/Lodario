@@ -1,3 +1,4 @@
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import { BatteryMedium, Brain, CirclePlus, Dumbbell, Moon, Zap } from 'lucide-react';
 
 interface HomeReadinessProps {
@@ -29,10 +30,10 @@ export function HomeReadiness({ score, label, breakdown, painScore }: HomeReadin
   const circumference = 2 * Math.PI * 58;
 
   return (
-    <svg viewBox="0 0 400 180" className="home-readiness" role="img" aria-label={`Readiness score: ${score} out of 100, ${label}. ${metrics.map(metric => `${metric.label}: ${Math.round(metric.score)}`).join('. ')}`}>
+    <svg viewBox="0 0 400 180" className="home-readiness" role="img" aria-label={`Readiness score: ${formatDisplayNumber(score)} out of 100, ${label}. ${metrics.map(metric => `${metric.label}: ${Math.round(metric.score)}`).join('. ')}`}>
       <circle cx="200" cy="80" r="58" fill="none" stroke="#293130" strokeWidth="12" />
       {clamp(score) > 0 && <circle cx="200" cy="80" r="58" fill="none" stroke="#00d889" strokeWidth="12" strokeLinecap="round" strokeDasharray={circumference} strokeDashoffset={circumference * (1 - clamp(score) / 100)} transform="rotate(-90 200 80)" className="home-readiness-progress" />}
-      <text x="200" y="97" textAnchor="middle" fill="#00d889" fontSize="44" fontWeight="800">{score}</text>
+      <text x="200" y="97" textAnchor="middle" fill="#00d889" fontSize="44" fontWeight="800">{formatDisplayNumber(score)}</text>
       {metrics.map(({ label: metricLabel, score: metricScore, progress = metricScore, color, radius, left, Icon }) => {
         const angle = Math.asin(54 / radius) * 180 / Math.PI;
         const path = arc(radius, left ? 180 - angle : -angle, left ? 180 + angle : angle);

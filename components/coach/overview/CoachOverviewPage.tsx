@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { format, parseISO } from 'date-fns';
@@ -59,7 +60,7 @@ function TrendCard({ trend }: { trend: OverviewTrend }) {
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
           <p className="text-[11px] uppercase tracking-wide text-gray-400">{trend.label}</p>
-          <p className={`mt-1 text-lg font-bold ${trend.toneClass}`}>{trend.latest}</p>
+          <p className={`mt-1 text-lg font-bold ${trend.toneClass}`}>{formatDisplayNumber(trend.latest)}</p>
         </div>
         <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.15)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-[11px] font-semibold text-gray-200">
           {trendDirection}
@@ -213,10 +214,10 @@ export function CoachOverviewPage() {
                 {overviewData.summary.playerCount} players
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium text-gray-200">
-                Avg readiness <span className={overviewData.summary.averageReadiness == null ? 'text-gray-200' : 'text-[var(--metric-readiness)]'}>{overviewData.summary.averageReadiness == null ? '--' : `${overviewData.summary.averageReadiness}%`}</span>
+                Avg readiness <span className={overviewData.summary.averageReadiness == null ? 'text-gray-200' : 'text-[var(--metric-readiness)]'}>{overviewData.summary.averageReadiness == null ? '--' : `${formatDisplayNumber(overviewData.summary.averageReadiness)}%`}</span>
               </span>
               <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 font-medium text-gray-200">
-                Average Load (7 days) <span className={overviewData.summary.averageLoad == null ? 'text-gray-200' : 'text-[var(--metric-load)]'}>{overviewData.summary.averageLoad == null ? '--' : overviewData.summary.averageLoad}</span>
+                Average Load (7 days) <span className={overviewData.summary.averageLoad == null ? 'text-gray-200' : 'text-[var(--metric-load)]'}>{overviewData.summary.averageLoad == null ? '--' : formatDisplayNumber(overviewData.summary.averageLoad)}</span>
               </span>
             </div>
           </div>
@@ -246,7 +247,7 @@ export function CoachOverviewPage() {
             {overviewData.keyMetrics.map((metric) => (
               <article key={metric.label} className="glass-card p-3.5">
                 <p className="text-[10px] uppercase tracking-wide text-gray-400">{metric.label}</p>
-                <p className={`mt-1.5 text-xl font-bold ${metric.toneClass}`}>{metric.value == null ? '--' : metric.value}</p>
+                <p className={`mt-1.5 text-xl font-bold ${metric.toneClass}`}>{metric.value == null ? '--' : formatDisplayNumber(metric.value)}</p>
               </article>
             ))}
           </div>
@@ -290,7 +291,7 @@ export function CoachOverviewPage() {
                     <div className="flex items-center gap-2">
                       {player.scoreValue == null ? null : (
                         <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.16)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] px-2 py-0.5 text-xs font-semibold text-white">
-                          {player.scoreLabel}: {player.scoreValue}
+                          {player.scoreLabel}: {formatDisplayNumber(player.scoreValue)}
                         </span>
                       )}
                       <span

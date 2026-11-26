@@ -11,6 +11,7 @@ import { useData } from '@/lib/DataContext';
 import { CalendarEvent, SessionType } from '@/lib/types';
 import { useRouter } from 'next/navigation';
 import { isCoachManagedCalendarConfig } from '@/lib/calendar/events';
+import { getCalendarOccurrencesInWindow } from '@/lib/calendar/occurrences';
 import { usePersistedState } from '@/lib/usePersistedState';
 
 export default function CalendarPage() {
@@ -20,6 +21,19 @@ export default function CalendarPage() {
   const view = storedView === 'Week' ? 'Week' : 'Agenda';
   const [currentDateKey, setCurrentDateKey] = usePersistedState('lodario:player-calendar:date', format(new Date(), 'yyyy-MM-dd'));
   const currentDate = useMemo(() => parseISO(currentDateKey), [currentDateKey]);
+  const nextWeekStarts = useMemo(() => {
+    const thisWeek = startOfWeek(new Date(), { weekStartsOn: 1 });
+    if (startOfWeek(currentDate, { weekStartsOn: 1 }).getTime() !== thisWeek.getTime()) return [];
+    const nextWeek = addWeeks(thisWeek, 1);
+    const nextWeekKey = format(nextWeek, 'yyyy-MM-dd');
+    const newSeries = calendarEvents.filter(event =>
+      event.recurrence === 'weekly' &&
+      (event.eventTypeId === 'team-training' || event.eventTypeId === 'match') &&
+      !isCoachManagedCalendarConfig(event.recurrenceConfig) &&
+      event.start.slice(0, 10) >= nextWeekKey
+    );
+    return getCalendarOccurrencesInWindow(newSeries, nextWeek, addWeeks(nextWeek, 1));
+  }, [calendarEvents, currentDate]);
   const [showEventModal, setShowEventModal] = useState(false);
   const [selectedDateForEvent, setSelectedDateForEvent] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | undefined>(undefined);
@@ -180,6 +194,15 @@ export default function CalendarPage() {
           <ChevronRight size={20} />
         </button>
       </div>
+
+      {nextWeekStarts.length > 0 && (
+        <div className="mb-4 glass-card flex flex-wrap items-center justify-between gap-2 p-3 text-sm text-gray-300">
+          <p>{nextWeekStarts.length === 1 ? 'A recurring session starts next week.' : 'Some recurring sessions start next week.'}</p>
+          <button type="button" onClick={handleNext} className="min-h-11 font-semibold text-white underline underline-offset-4">
+            View next week
+          </button>
+        </div>
+      )}
 
       {calendarEvents.length === 0 ? (
         <div className="mb-4 glass-card border-dashed border-[rgba(255,255,255,0.18)] p-4 text-sm text-gray-300">

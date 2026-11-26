@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import { PlayerAccountButton } from '@/components/PlayerAccountButton';
 
 import React, { useState, useMemo, useEffect } from 'react';
@@ -9,6 +10,8 @@ import { ChevronLeft, ChevronRight, CheckCircle2, Heart, Dumbbell, Moon, Zap, Ba
 import { useRouter, useSearchParams } from 'next/navigation';
 import { TrainingLog } from '@/lib/types';
 import { SESSION_LABELS } from '@/lib/session-types';
+import { isCoachManagedCalendarConfig } from '@/lib/calendar/events';
+import { getLinkedTrainingOccurrence } from '@/lib/calendar/playerOccurrences';
 
 export default function LogPage() {
   const router = useRouter();
@@ -20,7 +23,7 @@ export default function LogPage() {
   const [selectedDateObj, setSelectedDateObj] = useState(new Date());
   const [openTrainingMenuId, setOpenTrainingMenuId] = useState<string | null>(null);
   const [confirmDeleteTrainingId, setConfirmDeleteTrainingId] = useState<string | null>(null);
-  const { wellnessLogs, trainingLogs, deleteTrainingLog } = useData();
+  const { wellnessLogs, trainingLogs, calendarEvents, customEventTypes, deleteTrainingLog } = useData();
   const selectedDateStr = format(selectedDateObj, 'yyyy-MM-dd');
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const handlePrevDay = () => { setShowSuccess(false); setSelectedDateObj(subDays(selectedDateObj, 1)); };
@@ -42,8 +45,15 @@ export default function LogPage() {
 
   // Get training logs for the selected date
   const selectedTrainings = useMemo(() => {
-    return trainingLogs.filter(log => log.date === selectedDateStr);
-  }, [trainingLogs, selectedDateStr]);
+    return trainingLogs.filter(log => log.date === selectedDateStr).map(training => {
+      const occurrence = getLinkedTrainingOccurrence(calendarEvents, customEventTypes, training, training.date);
+      return {
+        training,
+        title: occurrence ? occurrence.calendarTitle ?? 'Untitled event' : training.calendarEventId ? 'Event unavailable' : 'No linked event',
+        titleLabel: isCoachManagedCalendarConfig(occurrence?.event.recurrenceConfig) ? 'Title (by coach)' : 'Title',
+      };
+    });
+  }, [trainingLogs, selectedDateStr, calendarEvents, customEventTypes]);
 
   const hasAnyLogs = selectedWellness || selectedTrainings.length > 0;
   const hasAnyWellnessLogs = Object.keys(wellnessLogs).length > 0;
@@ -141,35 +151,35 @@ export default function LogPage() {
                         <Moon size={14} color="#00bdf4" strokeWidth={2.4} fill="#00bdf4" />
                         <div>
                           <p className="text-[10px] text-gray-500 uppercase">Sleep</p>
-                          <p className="text-sm font-bold text-white">{selectedWellness.sleepDuration}h · Q{selectedWellness.sleepQuality}/10</p>
+                          <p className="text-sm font-bold text-white">{formatDisplayNumber(selectedWellness.sleepDuration)}h · Q{formatDisplayNumber(selectedWellness.sleepQuality)}/10</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
                         <Zap size={14} color="#ffd43b" strokeWidth={2.4} fill="#ffd43b" />
                         <div>
                           <p className="text-[10px] text-gray-500 uppercase">Energy</p>
-                          <p className="text-sm font-bold text-white">{selectedWellness.energy}/10</p>
+                          <p className="text-sm font-bold text-white">{formatDisplayNumber(selectedWellness.energy)}/10</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
                         <BatteryMedium size={14} color="#ff4249" strokeWidth={2.4} />
                         <div>
                           <p className="text-[10px] text-gray-500 uppercase">Fatigue</p>
-                          <p className="text-sm font-bold text-white">{selectedWellness.fatigue}/10</p>
+                          <p className="text-sm font-bold text-white">{formatDisplayNumber(selectedWellness.fatigue)}/10</p>
                         </div>
                       </div>
                       <div className="flex items-center space-x-2">
                         <Brain size={14} color="#ae58ff" strokeWidth={2.4} />
                         <div>
                           <p className="text-[10px] text-gray-500 uppercase">Stress</p>
-                          <p className="text-sm font-bold text-white">{selectedWellness.stress}/10</p>
+                          <p className="text-sm font-bold text-white">{formatDisplayNumber(selectedWellness.stress)}/10</p>
                         </div>
                       </div>
                     </div>
                     {selectedWellness.painActive && (
                       <div className="mt-3 p-2 rounded-lg bg-[rgba(255,107,107,0.1)] border border-[rgba(255,107,107,0.2)]">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-xs text-[#ff6b6b] font-medium">Pain Level: {selectedWellness.painLevel}/10</p>
+                          <p className="text-xs text-[#ff6b6b] font-medium">Pain Level: {formatDisplayNumber(selectedWellness.painLevel)}/10</p>
                           {selectedWellness.isInjury ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(255,107,107,0.45)] bg-[rgba(255,107,107,0.14)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#ff6b6b]">
                               <ShieldAlert size={11} /> Injury
@@ -184,7 +194,7 @@ export default function LogPage() {
               )}
 
               {/* Training Summaries for Selected Date */}
-              {selectedTrainings.map((training) => (
+              {selectedTrainings.map(({ training, title, titleLabel }) => (
                 <div key={training.id} className="glass-card p-5 relative">
                   <div className="flex items-start justify-between mb-3">
                     <h3 className="text-xs font-bold text-[var(--accent-secondary)] uppercase tracking-wider flex items-center pr-8">
@@ -251,21 +261,21 @@ export default function LogPage() {
                     <p className="text-xs text-gray-400 mb-3">{format(parseISO(training.date), 'EEEE, MMM d, yyyy')}</p>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <p className="text-[10px] text-gray-500 uppercase">Type</p>
-                        <p className="text-sm font-bold text-white">{SESSION_LABELS[training.sessionType] || 'Unclassified activity'}</p>
+                        <p className="text-[10px] text-gray-500 uppercase">{titleLabel}</p>
+                        <p className="break-words text-sm font-bold text-white">{title}</p>
                       </div>
                       <div>
                         <p className="text-[10px] text-gray-500 uppercase">Duration</p>
-                        <p className="text-sm font-bold text-white">{training.duration} mins</p>
+                        <p className="text-sm font-bold text-white">{formatDisplayNumber(training.duration)} mins</p>
                       </div>
                       <div>
                         <p className="text-[10px] text-gray-500 uppercase">Intensity (RPE)</p>
-                        <p className="text-sm font-bold text-white">{training.intensity}/10</p>
+                        <p className="text-sm font-bold text-white">{formatDisplayNumber(training.intensity)}/10</p>
                       </div>
                       <div>
                         <p className="text-[10px] text-gray-500 uppercase">Performance</p>
                         <p className="text-sm font-bold text-white">
-                          {training.performance == null ? 'Not recorded' : `${training.performance}/10`}
+                          {training.performance == null ? 'Not recorded' : `${formatDisplayNumber(training.performance)}/10`}
                         </p>
                       </div>
                     </div>
@@ -275,7 +285,7 @@ export default function LogPage() {
                     {training.painActive && (
                       <div className="mt-3 p-2 rounded-lg bg-[rgba(255,107,107,0.1)] border border-[rgba(255,107,107,0.2)]">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-xs text-[#ff6b6b] font-medium">Pain Level: {training.painLevel}/10</p>
+                          <p className="text-xs text-[#ff6b6b] font-medium">Pain Level: {formatDisplayNumber(training.painLevel)}/10</p>
                           {training.isInjury ? (
                             <span className="inline-flex items-center gap-1 rounded-full border border-[rgba(255,107,107,0.45)] bg-[rgba(255,107,107,0.14)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#ff6b6b]">
                               <ShieldAlert size={11} /> Injury

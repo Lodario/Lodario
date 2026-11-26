@@ -4,7 +4,9 @@
 
 Body-area selection is saved but disabled through `TRAINING_BODY_AREAS_ENABLED = false`. Upper body/Core/Lower body controls are hidden, training saves omit the body-area field, and coach queries do not request the missing column. The body-area migration is not required for the current preview. Historical saved values and dormant code are retained.
 
-The acceptance checklist is shortened to 18 items covering onboarding, sign-in/sign-up routes, the player app and the coach app; website QA is excluded. This update passed 36 focused regression tests and TypeScript validation.
+The acceptance guide follows one continuous workflow through sign-in and signup routes, player onboarding, the player and coach apps, and date-of-birth correction. The body-area update passed 36 focused regression tests and TypeScript validation.
+
+Players with an active team membership skip manual schedule setup. Apply `20261120180000_sync_player_team_calendar.sql` to enable existing published team events to appear for late joiners. The player calendar checks for missing team events on load and after a join. The migration was verified on the isolated local database and has not been applied to the hosted preview backend.
 
 Created from local `main` at `e941eed`, on branch `codex/all-features-integration`. This worktree is for review and testing; no app code or database migration has been deployed to production.
 
@@ -52,7 +54,7 @@ All migrations were applied to a new local PostgreSQL cluster on loopback port 5
 
 - Final production build passed, including lint and TypeScript validation (49 generated pages).
 - All **209 Node regression tests pass**. Coverage includes the imported signup, privacy/origin, profile autosave, coach draft, calendar and logging checks plus cross-feature event/body-area and schema-rollout tests.
-- Native-wrapper source changes are included; a new Android APK/device build was not produced. The device-specific checks remain on the manual checklist.
+- Native-wrapper source changes are included; a new Android APK/device build was not produced. The walkthrough includes a touch navigation check.
 - Public browser checks cover the landing page, actual Sign in link and Sign Up transition to the new welcome flow. Authenticated account workflows remain in the manual checklist; no live account was created or modified during QA.
 - Local preview: `npm run integration:preview` on `http://127.0.0.1:3010` after a build. For editing: `npm run integration:dev`.
 - `npm run integration:services` repeats only the read-only public configuration/schema checks.

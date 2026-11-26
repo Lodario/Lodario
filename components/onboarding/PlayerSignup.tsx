@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { addDays, format, startOfWeek } from 'date-fns';
+import { addDays, format } from 'date-fns';
 import { ArrowLeft, ArrowRight, BatteryMedium, Bell, Brain, Check, CirclePlus, ClipboardList, Eye, EyeOff, Loader2, Moon, ShieldCheck, Trophy, User, UsersRound, X, Zap } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { AppLogo } from '@/components/AppLogo';
@@ -25,7 +25,7 @@ import { buildPlayerDailyContext } from '@/lib/player-context';
 import { getCalendarOccurrencesInWindow } from '@/lib/calendar/occurrences';
 import { parseCoachCalendarMeta } from '@/lib/calendar/events';
 import { REQUIRED_CONSENT_DOCUMENTS } from '@/lib/legal';
-import { buildFirstWellness, eventTimesOverlap, isSignupSessionLockError, parsePlayerSignupCheckpoint, playerSignupErrorMessage, PLAYER_GOALS, PRIORITY_OPTIONS, PROCESSING_DURATION_MS, sleepDuration, toHeightCm, toWeightKg, WELLNESS_TIPS } from '@/lib/player-signup';
+import { buildFirstWellness, eventTimesOverlap, firstSignupScheduleDate, isSignupSessionLockError, parsePlayerSignupCheckpoint, playerSignupErrorMessage, PLAYER_GOALS, PRIORITY_OPTIONS, PROCESSING_DURATION_MS, sleepDuration, toHeightCm, toWeightKg, WELLNESS_TIPS } from '@/lib/player-signup';
 import type { FirstWellnessDraft, PlayerSignupCheckpoint } from '@/lib/player-signup';
 import { getPlayerSignupResume, initializePlayerSignupAccount, loadPlayerSignupData, requirePlayerSignupAccess, savePlayerSignupProfile } from '@/lib/player-signup-service';
 import { parseSignupDraft, parseSignupEntry, SIGNUP_ENTRY_KEY } from '@/lib/player-signup-draft';
@@ -71,7 +71,6 @@ export function PlayerSignup() {
   const [teamChoice,setTeamChoice] = useState<''|'invite'|'solo'>('');
   const [teamCode,setTeamCode] = useState('');
   const [connectedTeam,setConnectedTeam] = useState('');
-  const [connectedTeamId,setConnectedTeamId] = useState<string|null>(null);
   const [teamJoined,setTeamJoined] = useState(false);
   const [dob,setDob] = useState('');
   const [country,setCountry] = useState('');
@@ -206,7 +205,7 @@ export function PlayerSignup() {
     if(!userId)resumedReturn.current=null;
     draftRestoredFor.current=null;
     setResume(null);setReady(false);setReadyUserId(null);setData(null);setWellness(initialWellness);setResultLog(null);setSaved(false);setCelebrate(false);
-    setTeamJoined(false);setConnectedTeam('');setConnectedTeamId(null);setTraining({});setSameTrainingTimes(true);setMatches({});setScheduleDone(false);
+    setTeamJoined(false);setConnectedTeam('');setTraining({});setSameTrainingTimes(true);setMatches({});setScheduleDone(false);
   },[userId]);
 
   useEffect(()=>{
@@ -297,6 +296,7 @@ export function PlayerSignup() {
         }
         const todayKey=format(new Date(),'yyyy-MM-dd');
         const today=loaded.wellnessLogs[todayKey];
+        if(loaded.activeTeamId){setTeamJoined(true);setConnectedTeam(current=>current||'Your team');}
         if(draft){
           setGoals(draft.goals);setDisplayName(draft.displayName);setHeightUnit(draft.heightUnit);setWeightUnit(draft.weightUnit);
           setHeight(draft.height);setFeet(draft.feet);setInches(draft.inches);setWeight(draft.weight);setPositions(draft.positions);setPriorities(draft.priorities);
@@ -306,11 +306,15 @@ export function PlayerSignup() {
             setWellness(draft.wellness);
             let completeDraft=false;
             try {const result=buildFirstWellness(draft.wellness);if(!today)setResultLog(result);completeDraft=true;}catch{}
-            setStep(STEPS.indexOf(draft.step)>=STEPS.indexOf('result')&&!today?(completeDraft?'result':'sleep'):draft.step);
+            const resumeStep=STEPS.indexOf(draft.step)>=STEPS.indexOf('result')&&!today?(completeDraft?'result':'sleep'):draft.step;
+            setStep(loaded.activeTeamId&&resumeStep==='schedule'?'notifications':resumeStep);
           }else setStep(STEPS.indexOf(draft.step)>=STEPS.indexOf('sleep')?'sleep':draft.step);
         }
         setError('');setData(loaded);setReadyUserId(loaded.userId);setReady(true);
-        if(today){setResultLog(today);setSaved(true);}
+        if(today){
+          setResultLog(today);setSaved(true);
+          if(!draft&&loaded.activeTeamId)setStep(current=>current==='schedule'?'notifications':current);
+        }
         else if(!draft)setStep(current=>STEPS.indexOf(current)>=STEPS.indexOf('result')?'sleep':current);
       }catch(reason){if(isCurrent())setError(playerSignupErrorMessage(reason,'Unable to load your setup. Your progress is saved. Please try again.'));}
       finally {if(accessLoad.current===pending)accessLoad.current=null;}
@@ -388,8 +392,17 @@ export function PlayerSignup() {
     go('positions');
   };
 
+  const continueWithScheduleChoice = async()=>{
+    const expectedUser=activeUser.current;
+    if(!expectedUser)return;
+    const loaded=await loadPlayerSignupData();
+    if(activeUser.current!==expectedUser||loaded.userId!==expectedUser)return;
+    setData(loaded);
+    go(loaded.activeTeamId?'notifications':'schedule');
+  };
+
   const saveFirstResult = async()=>{
-    if(saved){go('schedule');return;}
+    if(saved){await continueWithScheduleChoice();return;}
     if(!resultLog) throw new Error('Complete your wellness check-in first.');
     await requirePlayerSignupAccess(userId??undefined);
     await StorageService.saveWellnessLog(resultLog,userId??undefined);
@@ -398,14 +411,20 @@ export function PlayerSignup() {
     setData(current=>current?{...current,wellnessLogs:{...current.wellnessLogs,[resultLog.date]:resultLog}}:current);
     setCelebrate(true);
   };
-  const continueAfterCelebration = ()=>{celebrationRef.current?.close();setCelebrate(false);go('schedule');};
+  const continueAfterCelebration = ()=>{
+    setCelebrate(false);
+    celebrationRef.current?.close();
+    void run(continueWithScheduleChoice);
+  };
 
   const connectTeam = async()=>{
-    await requirePlayerSignupAccess();
+    const expectedUser=await requirePlayerSignupAccess(userId??undefined);
     const result=await joinTeamByCode(teamCode);
     if(result.status!=='joined'&&result.status!=='already_member') throw new Error(result.message);
-    setConnectedTeam(result.teamName||'Your team');setConnectedTeamId(result.teamId??null);setTeamJoined(true);
-    const loaded=await loadPlayerSignupData();setData(loaded);
+    const loaded=await loadPlayerSignupData();
+    if(activeUser.current!==expectedUser.id||loaded.userId!==expectedUser.id)return;
+    if(!loaded.activeTeamId)throw new Error('Your team connection could not be confirmed. Please try again.');
+    setConnectedTeam(result.teamName||'Your team');setTeamJoined(true);setData(loaded);
   };
 
   const complete = async()=>{
@@ -423,33 +442,31 @@ export function PlayerSignup() {
   const changeWeightUnit = (unit:'kg'|'lbs')=>{if(weight&&unit!==weightUnit)setWeight(String(Math.round(Number(weight)*(unit==='lbs'?2.2046226218:1/2.2046226218)*10)/10));setWeightUnit(unit);};
 
   const saveSchedule = async()=>{
-    const activeUser=await requirePlayerSignupAccess();
+    const expectedUser=await requirePlayerSignupAccess(userId??undefined);
     const loaded=await loadPlayerSignupData();
-    const week=startOfWeek(new Date(),{weekStartsOn:1});
+    if(loaded.userId!==expectedUser.id||activeUser.current!==expectedUser.id)return;
+    if(loaded.activeTeamId){setData(loaded);go('notifications');return;}
+    const now=new Date();
     for(const [kind,days] of [['team-training',training],['match',matches]] as const){
       for(const [day,time] of Object.entries(days)){
         if(!time.start||!time.end||time.end<=time.start) throw new Error('Each session needs an end time after its start time.');
-        const startDay=addDays(week,Number(day)-1);
-        if(format(startDay,'yyyy-MM-dd')<format(new Date(),'yyyy-MM-dd')) startDay.setDate(startDay.getDate()+7);
+        const startDay=firstSignupScheduleDate(Number(day),now);
         const date=format(startDay,'yyyy-MM-dd');
         const occurrences=getCalendarOccurrencesInWindow(loaded.calendarEvents,startDay,addDays(startDay,1));
         const similar=occurrences.filter(item=>item.instanceDate===date&&item.eventTypeId===kind&&eventTimesOverlap(time.start,time.end,item.startTime,item.endTime));
-        const coachMatches=similar.filter(item=>{
-          const meta=parseCoachCalendarMeta(item.event.recurrenceConfig);
-          return meta?.coachManaged&&(!connectedTeamId||meta.teamId===connectedTeamId);
-        });
+        const coachMatches=similar.filter(item=>parseCoachCalendarMeta(item.event.recurrenceConfig)?.coachManaged);
         if(coachMatches.length>1) throw new Error(`More than one coach session overlaps on ${DAYS[Number(day)-1]}. Review your calendar rather than creating a duplicate.`);
         const coachMatch=coachMatches[0];
         // Reuse overlapping coach sessions instead of making a second personal copy.
         if(coachMatch){setConnectedTeam('Your team calendar is already connected');continue;}
         if(similar.some(item=>item.startTime===time.start&&item.endTime===time.end)) continue;
         if(similar.length) throw new Error(`An overlapping ${kind==='match'?'match':'training'} already exists on ${DAYS[Number(day)-1]}. Review it in your calendar or adjust these times.`);
-        const stableKey=`lodario:signup-event:${activeUser.id}:${kind}:${day}`;
+        const stableKey=`lodario:signup-event:${expectedUser.id}:${kind}:${day}`;
         let id:string;
         try {id=localStorage.getItem(stableKey)||crypto.randomUUID();localStorage.setItem(stableKey,id);}catch{id=crypto.randomUUID();}
         const event:CalendarEvent={id,eventTypeId:kind,start:`${date}T${time.start}`,end:`${date}T${time.end}`,recurrence:'weekly',recurrenceConfig:{days:[Number(day)]},title:kind==='match'?'Match':'Team training'};
         // Existing schema, caller identity and RLS; stable IDs make repeated submits idempotent.
-        const result=await supabase.from('calendar_events').upsert({id:event.id,user_id:activeUser.id,event_type_id:event.eventTypeId,title:event.title,start_time:event.start,end_time:event.end,recurrence:event.recurrence,recurrence_config:event.recurrenceConfig},{onConflict:'id'});
+        const result=await supabase.from('calendar_events').upsert({id:event.id,user_id:expectedUser.id,event_type_id:event.eventTypeId,title:event.title,start_time:event.start,end_time:event.end,recurrence:event.recurrence,recurrence_config:event.recurrenceConfig},{onConflict:'id'});
         if(result.error) throw new Error('Your week could not be saved. Please retry.');
       }
     }
@@ -537,6 +554,7 @@ export function PlayerSignup() {
     label=saved?'Continue':'Save result';next=saveFirstResult;
   }
   if(step==='schedule'){
+    const now=new Date();
     title=<>Set up<br/><span className="lv2-gradient">your week.</span></>;
     content=<><p>These events will be added to your calendar. Existing team sessions are not duplicated.</p>{connectedTeam&&<p className="lv2-small">{connectedTeam}</p>}{([['Training days',training,setTraining,'18:00','19:30'],['Match days',matches,setMatches,'15:00','16:45']] as const).map(([heading,selection,setSelection,start,end])=>{
       const isTraining=heading==='Training days';
@@ -547,7 +565,8 @@ export function PlayerSignup() {
         if(!sameTrainingTimes)setTraining(current=>{const shared=Object.values(current)[0];return Object.fromEntries(Object.keys(current).map(day=>[day,{...shared}]));});
         setSameTrainingTimes(current=>!current);
       }}><span/></button></div>:null;
-      return <section className="ps-schedule" key={heading}><h3>{isTraining?<UsersRound size={18}/>:<Trophy size={18}/>} {heading}</h3><div className="lv3-weekdays">{DAYS.map((day,index)=><button type="button" key={day} aria-pressed={Boolean(selection[index+1])} onClick={()=>setSelection(current=>{const next={...current};if(next[index+1])delete next[index+1];else next[index+1]=isTraining&&sameTrainingTimes?{...(Object.values(current)[0]??{start,end})}:{start,end};return next;})}>{day}</button>)}</div>{visibleEntries.map(([day,time],index)=><div className="lv3-day-row" key={day}><div className="ps-session-heading"><h4>{DAYS[Number(day)-1]}</h4>{index===0&&sameTimesToggle}</div><div className="lv2-two"><label>Start<input type="time" aria-label={`${heading} ${DAYS[Number(day)-1]} start`} required value={time.start} onChange={event=>updateTime(day,'start',event.target.value)}/></label><label>End<input type="time" aria-label={`${heading} ${DAYS[Number(day)-1]} end`} required value={time.end} onChange={event=>updateTime(day,'end',event.target.value)}/></label></div></div>)}</section>;
+      const firstDates=entries.map(([day])=>firstSignupScheduleDate(Number(day),now)).sort((a,b)=>a.getTime()-b.getTime());
+      return <section className="ps-schedule" key={heading}><h3>{isTraining?<UsersRound size={18}/>:<Trophy size={18}/>} {heading}</h3><div className="lv3-weekdays">{DAYS.map((day,index)=><button type="button" key={day} aria-pressed={Boolean(selection[index+1])} onClick={()=>setSelection(current=>{const next={...current};if(next[index+1])delete next[index+1];else next[index+1]=isTraining&&sameTrainingTimes?{...(Object.values(current)[0]??{start,end})}:{start,end};return next;})}>{day}</button>)}</div>{firstDates.length>0&&<p className="lv2-small">Repeats weekly starting {firstDates.map(date=>format(date,'EEE, MMM d')).join(' · ')}</p>}{visibleEntries.map(([day,time],index)=><div className="lv3-day-row" key={day}><div className="ps-session-heading"><h4>{DAYS[Number(day)-1]}</h4>{index===0&&sameTimesToggle}</div><div className="lv2-two"><label>Start<input type="time" aria-label={`${heading} ${DAYS[Number(day)-1]} start`} required value={time.start} onChange={event=>updateTime(day,'start',event.target.value)}/></label><label>End<input type="time" aria-label={`${heading} ${DAYS[Number(day)-1]} end`} required value={time.end} onChange={event=>updateTime(day,'end',event.target.value)}/></label></div></div>)}</section>;
     })}<p className="lv2-small">You can edit these later. Where a coach session overlaps the same activity, we use the coach’s session.</p><button type="button" className="ps-link" onClick={()=>go('notifications')}>Skip for now</button></>;
     label='Create my week';next=saveSchedule;
   }
@@ -564,7 +583,7 @@ export function PlayerSignup() {
 
   return <div id="lodario-player-v2" className="ps-root"><svg width="0" height="0" aria-hidden="true" style={{position:'absolute',pointerEvents:'none'}}><defs><filter id="ps-mark-filter" colorInterpolationFilters="sRGB"><feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 1 1 1 0 -0.75" result="markMask"/><feComponentTransfer in="markMask" result="solidMask"><feFuncA type="linear" slope="4" intercept="0"/></feComponentTransfer><feComposite in="SourceGraphic" in2="solidMask" operator="in"/></filter></defs></svg><article className="lv2-phone ps-phone" data-step={step}>
     <header><AppLogo size={38}/><span className="lv2-wordmark">Lodario</span></header>
-    {step!=='welcome'&&<div className="ps-progress"><div className="ps-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((stepIndex+1)/STEPS.length*100)}><div className="ps-progress-fill" style={{width:`${(stepIndex+1)/STEPS.length*100}%`}}><span key={step}/></div></div>{step!=='processing'&&<button type="button" aria-label="Go back" disabled={working} onClick={()=>go(step==='goals'?'team':step==='result'?'pain':STEPS[Math.max(0,stepIndex-1)])}><ArrowLeft size={20}/></button>}</div>}
+    {step!=='welcome'&&<div className="ps-progress"><div className="ps-progress-track" role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((stepIndex+1)/STEPS.length*100)}><div className="ps-progress-fill" style={{width:`${(stepIndex+1)/STEPS.length*100}%`}}><span key={step}/></div></div>{step!=='processing'&&<button type="button" aria-label="Go back" disabled={working} onClick={()=>go(step==='goals'?'team':step==='result'?'pain':step==='notifications'&&data?.activeTeamId?'result':STEPS[Math.max(0,stepIndex-1)])}><ArrowLeft size={20}/></button>}</div>}
     <form onSubmit={event=>{event.preventDefault();if(step!=='processing')void run(next);}}>
       <fieldset disabled={working}>
         <main>
@@ -577,6 +596,6 @@ export function PlayerSignup() {
       </fieldset>
     </form>
     {legalOpen&&<dialog ref={legalRef} className="ps-dialog" aria-labelledby="ps-legal-title" onClose={()=>setLegalOpen(false)}><button type="button" className="ps-dialog-close" aria-label="Close legal documents" onClick={()=>{legalRef.current?.close();setLegalOpen(false);}}><X/></button><h2 id="ps-legal-title">Your documents</h2><nav>{[...REQUIRED_CONSENT_DOCUMENTS.map(item=>({href:item.documentUrl,label:item.label})),{href:'/health-disclaimer',label:'Health Disclaimer'},{href:'/cookies',label:'Cookie information'}].map(item=><a key={item.href} href={item.href} target="_blank" rel="noopener noreferrer">{item.label}<ArrowRight size={16}/></a>)}</nav><p>Health-data processing and Coach sharing are reviewed separately before your first check-in.</p></dialog>}
-    {celebrate&&<dialog ref={celebrationRef} className="ps-dialog ps-celebration" aria-labelledby="ps-success-title" onCancel={event=>{event.preventDefault();continueAfterCelebration();}} onClose={()=>{if(celebrate){setCelebrate(false);go('schedule');}}}><div className="ps-confetti" aria-hidden="true">{Array.from({length:48},(_,index)=><i key={index} style={{'--side':index%2?'1':'-1','--flight':`${25+(index*19)%65}vw`,'--rise':`${35+(index*13)%55}vh`,'--turn':`${index*137}deg`,'--delay':`${(index%8)*35}ms`,'--piece-color':['#ffd43b','#ff922b','#00bdf4','#df00ed','#00d889'][index%5]} as React.CSSProperties}/>)}</div><button type="button" className="ps-dialog-close" aria-label="Close congratulations and continue" onClick={continueAfterCelebration}><X/></button><ShieldCheck size={42} className="ps-success-icon"/><h2 id="ps-success-title">Congratulations!</h2><p>You’ve logged your first wellness check-in.</p><Tips/></dialog>}
+    {celebrate&&<dialog ref={celebrationRef} className="ps-dialog ps-celebration" aria-labelledby="ps-success-title" onCancel={event=>{event.preventDefault();continueAfterCelebration();}} onClose={()=>{if(celebrate){setCelebrate(false);void run(continueWithScheduleChoice);}}}><div className="ps-confetti" aria-hidden="true">{Array.from({length:48},(_,index)=><i key={index} style={{'--side':index%2?'1':'-1','--flight':`${25+(index*19)%65}vw`,'--rise':`${35+(index*13)%55}vh`,'--turn':`${index*137}deg`,'--delay':`${(index%8)*35}ms`,'--piece-color':['#ffd43b','#ff922b','#00bdf4','#df00ed','#00d889'][index%5]} as React.CSSProperties}/>)}</div><button type="button" className="ps-dialog-close" aria-label="Close congratulations and continue" onClick={continueAfterCelebration}><X/></button><ShieldCheck size={42} className="ps-success-icon"/><h2 id="ps-success-title">Congratulations!</h2><p>You’ve logged your first wellness check-in.</p><Tips/></dialog>}
   </article></div>;
 }

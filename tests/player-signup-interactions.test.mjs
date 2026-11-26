@@ -25,6 +25,23 @@ function text(tree){if(tree==null||typeof tree==='boolean')return '';if(typeof t
 const signupHelpers=compile('lib/player-signup.ts',{'./injury-status':compile('lib/injury-status.ts',{})});
 const signupDraftHelpers=compile('lib/player-signup-draft.ts',{'./player-signup':signupHelpers});
 
+test('the signed-in landing page keeps login and signup alongside the workspace link', () => {
+  const auth = { user: { id: 'existing-player' }, userRole: 'player' };
+  const { LandingAccountLink } = compile('components/landing/LandingAccountLink.tsx', {
+    'next/link': 'Link',
+    'lucide-react': { ArrowRight: 'ArrowRight' },
+    '@/lib/AuthContext': { useAuth: () => auth },
+    '@/lib/routeRoles': { getDefaultRouteForRole: () => '/app' },
+  }, { React });
+  const login = LandingAccountLink({ variant: 'signin' });
+  assert.equal(login.props.href, '/sign-in');
+  assert.equal(text(login), 'Log in');
+  const actions = nodes(LandingAccountLink({})).filter(node => node.type === 'Link');
+  assert.deepEqual(actions.map(link => [link.props.href, text(link)]), [
+    ['/app', 'Open your workspace'], ['/player-signup', 'Sign Up'],
+  ]);
+});
+
 function draftHarness({store=new Map(),confirmationReturn=false,resumeReturn=false,user=null,checkpoint=null}={}){
   const runtime=hookRuntime();const calls={paths:[],signup:0,signin:0,initializations:[],verifications:[],resends:[],loads:0};
   const verified={id:'draft-player',email:'sample@example.test',email_confirmed_at:'2026-10-27T12:00:00Z'};
@@ -343,23 +360,26 @@ test('Continue setup stays hidden until verified, and disappears if rechecking o
   }
 });
 
-test('real onboarding handlers connect teams, save once, recover from rejection, show success tips and finish at home',async()=>{
+for (const connectToTeam of [true, false]) test(`onboarding saves wellness and ${connectToTeam ? 'skips the schedule for a connected player' : 'saves the weekly schedule for a solo player'}`, async()=>{
   const runtime=hookRuntime();const routes=[];const savedLogs=[];const profilePatches=[];const joins=[];const signupChoices=[];const timers=[];const calendarRows=[];
   const store=new Map();const browserStorage={getItem:key=>store.get(key)||null,setItem:(key,value)=>store.set(key,value),removeItem:key=>store.delete(key)};
   let rejectSave=false;
   const auth={user:null,userRole:null,isLoading:false,signOut:async()=>{},signIn:async()=>({error:null}),signUp:async(email,password,role,choices)=>{signupChoices.push({email,password,role,choices});auth.user={id:'fictional-player'};auth.userRole='player';return {error:null};}};
   const profile={age:26,displayName:'',positions:[],priorities:[],onboardingCompleted:false};
-  const fixture={userId:'fictional-player',profile,wellnessLogs:{},trainingLogs:[],calendarEvents:[],injuries:[]};
+  const fixture={userId:'fictional-player',profile,wellnessLogs:{},trainingLogs:[],calendarEvents:[],injuries:[],activeTeamId:null};
   const service={getPlayerSignupResume:async()=>null,initializePlayerSignupAccount:async()=>({needsAge:false,profile,age:{hasAgeIdentity:true}}),requirePlayerSignupAccess:async()=>auth.user,loadPlayerSignupData:async()=>fixture,savePlayerSignupProfile:async patch=>{profilePatches.push(patch);}};
+  class SignupDate extends Date {
+    constructor(...args) { super(...(args.length ? args : ['2026-11-20T12:00:00'])); }
+  }
   const injury=compile('lib/injury-status.ts',{});
-  const helpers=compile('lib/player-signup.ts',{'./injury-status':injury});
+  const helpers=compile('lib/player-signup.ts',{'./injury-status':injury},{Date:SignupDate});
   const placeholders=new Proxy({},{get:(_,name)=>name});
   const router={replace:path=>routes.push(path)};
   const modules={react:runtime.react,'next/navigation':{useRouter:()=>router},'lucide-react':placeholders,
     '@/lib/AuthContext':{useAuth:()=>auth},'@/lib/supabase':{supabase:{auth:{getSession:async()=>({data:{session:{}}}),getUser:async()=>({data:{user:auth.user?{id:'fictional-player',email:'fictional@example.test',email_confirmed_at:'2026-10-28T12:00:00Z'}:null},error:null})},from:table=>({upsert:async row=>{assert.equal(table,'calendar_events');calendarRows.push(row);return {error:null};}})}},
     '@/lib/storage':{StorageService:{getProfile:async()=>profile,saveWellnessLog:async log=>{if(rejectSave)throw new Error('Backend rejected the save');savedLogs.push(log);}}},
     '@/lib/guardian/onboarding':{getPlayerAgeState:async()=>({data:{hasAgeIdentity:true,dateOfBirth:'2000-05-14',countryCode:'PT'}})},
-    '@/lib/teamMembership':{joinTeamByCode:async code=>{joins.push(code);return {status:'joined',teamName:'Fictional team',teamId:'test-team'};}},
+    '@/lib/teamMembership':{joinTeamByCode:async code=>{joins.push(code);fixture.activeTeamId='test-team';return {status:'joined',teamName:'Fictional team',teamId:'test-team'};}},
     '@/lib/onboarding':{POSITION_OPTIONS:[{id:'GK',label:'Goalkeeper'},{id:'CM',label:'Center Mid'}]},
     '@/lib/player-names':{getPlayerDisplayNameValidationError:(name)=>name?'':'Display name is required.'},
     '@/lib/player-context':{buildPlayerDailyContext:()=>({readinessLoad:{readiness:{score:62,zoneLabel:'Okay',breakdown:{}},load:{hasAcuteData:false}},recommendation:{}})},
@@ -367,7 +387,7 @@ test('real onboarding handlers connect teams, save once, recover from rejection,
     '@/lib/player-signup':helpers,'@/lib/player-signup-service':service,
   };
   for(const [module,name] of [['AppLogo','AppLogo'],['AuthGate','AuthGate'],['SignupConsentNotice','SignupConsentNotice'],['guardian/PlayerAccessGate','PlayerAccessGate'],['guardian/CountryResidenceSelector','CountryResidenceSelector'],['RequiredConsentGate','RequiredConsentGate'],['logging/Rating','Rating'],['HomeReadiness','HomeReadiness'],['RecommendationCard','RecommendationCard']]) modules[`@/components/${module}`]={[name]:name};
-  const {PlayerSignup}=compile('components/onboarding/PlayerSignup.tsx',modules,{window:{scrollTo(){},location:{origin:'http://127.0.0.1:3005'}},localStorage:browserStorage,sessionStorage:browserStorage,crypto:{randomUUID:()=>`event-${calendarRows.length}`},performance:{now:()=>100},setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout(){}});
+  const {PlayerSignup}=compile('components/onboarding/PlayerSignup.tsx',modules,{Date:SignupDate,window:{scrollTo(){},location:{origin:'http://127.0.0.1:3005'}},localStorage:browserStorage,sessionStorage:browserStorage,crypto:{randomUUID:()=>`event-${calendarRows.length}`},performance:{now:()=>100},setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout(){}});
   let tree;
   const render=()=>{tree=runtime.render(PlayerSignup);return tree;};
   const settle=async()=>{for(let i=0;i<5;i++){render();runtime.flush();await tick();}render();};
@@ -377,8 +397,9 @@ test('real onboarding handlers connect teams, save once, recover from rejection,
   await settle();await submit();
   assert.equal(button('CoachAccount setup is available on the Lodario website.').props.disabled,true);
   assert.equal(button('GuardianComing soon').props.disabled,true);
-  await submit();button('I have an invite').props.onClick();render();
-  find(node=>node.type==='input'&&node.props.name==='team-code').props.onChange({target:{value:'TEST-CODE'}});await settle();await submit();
+  await submit();button(connectToTeam?'I have an invite':'I’m using Lodario myselfYou can add your coach’s code later.').props.onClick();render();
+  if(connectToTeam)find(node=>node.type==='input'&&node.props.name==='team-code').props.onChange({target:{value:'TEST-CODE'}});
+  await settle();await submit();
   find(node=>node.type==='input'&&node.props.type==='date').props.onChange({target:{value:'2000-05-14'}});
   find(node=>node.type==='CountryResidenceSelector').props.onChange('PT');await settle();await submit();
   assert.equal(find(node=>node.type==='input'&&node.props.name==='email').props.value,'');
@@ -389,7 +410,8 @@ test('real onboarding handlers connect teams, save once, recover from rejection,
   assert.equal(signupChoices[0].choices.marketingEmails,false);
   assert.equal('emailRedirectTo' in signupChoices[0].choices,false);
   find(node=>node.type?.name==='AccessReady').props.onReady();await settle();
-  button('Connect team').props.onClick();await settle();assert.deepEqual(joins,['TEST-CODE']);
+  if(connectToTeam){button('Connect team').props.onClick();await settle();}
+  assert.deepEqual(joins,connectToTeam?['TEST-CODE']:[]);
   await submit();
   const nameInput=find(node=>node.type==='input'&&node.props.autoComplete==='nickname');nameInput.props.onChange({target:{value:'Test Player'}});
   const numberInputs=nodes(tree).filter(node=>node.type==='input'&&node.props.type==='number');
@@ -413,6 +435,14 @@ test('real onboarding handlers connect teams, save once, recover from rejection,
   assert.doesNotMatch(text(tree),/15 \/ 18/);
   assert.ok(nodes(tree).some(node=>node.type==='dialog'&&node.props.className.includes('celebration')));
   find(node=>node.type==='button'&&node.props['aria-label']==='Close congratulations and continue').props.onClick();await settle();
+  if(connectToTeam){
+    assert.match(text(tree),/Stayconsistent/);
+    assert.equal(calendarRows.length,0);
+    find(node=>node.type==='button'&&node.props['aria-label']==='Go back').props.onClick();await settle();
+    assert.match(text(tree),/Yourstarting point/);
+    await submit();
+    assert.match(text(tree),/Stayconsistent/);
+  } else {
   assert.match(text(tree),/Set upyour week/);assert.equal(savedLogs.length,1);
   for(const day of ['Tue','Thu','Fri']){button(day).props.onClick();await settle();}
   const timeInputs=()=>nodes(tree).filter(node=>node.type==='input'&&node.props.type==='time');
@@ -431,11 +461,16 @@ test('real onboarding handlers connect teams, save once, recover from rejection,
   const matchSection=find(node=>node.type==='section'&&text(node).includes('Match days'));
   nodes(matchSection).find(node=>node.type==='button'&&text(node)==='Sun').props.onClick();await settle();
   assert.equal(find(node=>node.props?.['aria-label']==='Match days Sun start').props.value,'15:00');
+  assert.match(text(tree),/Repeats weekly starting Fri, Nov 20 · Tue, Nov 24 · Thu, Nov 26/);
+  assert.match(text(tree),/Repeats weekly starting Sun, Nov 22/);
   await submit();assert.equal(calendarRows.length,4);
+  assert.deepEqual(calendarRows.map(row=>row.start_time.slice(0,10)),['2026-11-24','2026-11-26','2026-11-20','2026-11-22']);
   assert.deepEqual(calendarRows.filter(row=>row.event_type_id==='team-training').map(row=>row.start_time.slice(-5)),['20:15','18:15','17:00']);
   assert.equal(calendarRows.find(row=>row.event_type_id==='match').start_time.slice(-5),'15:00');
   find(node=>node.type==='button'&&node.props['aria-label']==='Go back').props.onClick();await settle();
-  button('Skip for now').props.onClick();await settle();await submit();
+  button('Skip for now').props.onClick();await settle();
+  }
+  await submit();
   assert.equal(profilePatches.at(-1).onboardingCompleted,true);assert.equal(routes.at(-1),'/app');
   assert.equal([...store.values()].some(value=>value.includes('fictional-password')||value.includes('painLevel')),false);
   auth.user=null;auth.userRole=null;await settle();

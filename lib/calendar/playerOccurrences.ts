@@ -21,7 +21,8 @@ export function getPlayerOccurrences(events: CalendarEvent[], types: CustomEvent
     }, date);
     if (!occurrence || meta?.published === false) return [];
     const type = types.find(type => type.id === occurrence.eventTypeId);
-    const title = occurrence.title || type?.name || 'Event';
+    const calendarTitle = occurrence.title.trim() || null;
+    const title = calendarTitle || type?.name || 'Event';
     const start = parseISO(`${date}T${occurrence.startTime}`);
     let end = parseISO(`${date}T${occurrence.endTime}`);
     // Keep overnight sessions attached to their starting occurrence.
@@ -31,7 +32,7 @@ export function getPlayerOccurrences(events: CalendarEvent[], types: CustomEvent
     const days = Math.max(0, differenceInCalendarDays(sourceEnd, sourceStart));
     if (days > 0) end = addDays(end, days);
     else if (end <= start) end = addDays(end, 1);
-    return [{ ...occurrence, event, date, key: `${event.id}:${date}`, title, start, end,
+    return [{ ...occurrence, event, date, key: `${event.id}:${date}`, title, calendarTitle, start, end,
       duration: Math.round((end.getTime() - start.getTime()) / 60000),
       sessionType: mapCalendarEventToSessionType(occurrence.eventTypeId, types, title),
       isActivity: meta?.kind !== 'task' && Boolean(type?.isActivity || isBuiltInActivityEventType(occurrence.eventTypeId)),
@@ -40,6 +41,17 @@ export function getPlayerOccurrences(events: CalendarEvent[], types: CustomEvent
 }
 
 export type PlayerOccurrence = ReturnType<typeof getPlayerOccurrences>[number];
+
+export function getLinkedTrainingOccurrence(
+  events: CalendarEvent[],
+  types: CustomEventType[],
+  training: Pick<TrainingLog, 'calendarEventId' | 'calendarEventDate'> | undefined,
+  logDate: string,
+): PlayerOccurrence | undefined {
+  if (!training?.calendarEventId) return undefined;
+  const event = events.find(candidate => candidate.id === training.calendarEventId);
+  return event ? getPlayerOccurrences([event], types, training.calendarEventDate || logDate)[0] : undefined;
+}
 
 export function hasOccurrenceLog(occurrence: PlayerOccurrence, logs: TrainingLog[]) {
   return logs.some(log => matchesLoggedOccurrence(log, { eventId: occurrence.event.id, dateKey: occurrence.date, sessionType: occurrence.sessionType }));

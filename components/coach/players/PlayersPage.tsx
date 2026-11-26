@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import { getCoachEventTypeColors } from '@/lib/coach/calendarAppearance';
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle2, Loader2, XCircle } from 'lucide-react';
@@ -15,6 +16,8 @@ import { PlayerAnalyticsChart } from '@/components/coach/players/PlayerAnalytics
 import { PlayerAnalyticsLegend } from '@/components/coach/players/PlayerAnalyticsLegend';
 import { IndividualEventCreator } from '@/components/coach/players/IndividualEventCreator';
 import { PlayerCalendar, type SelectedOccurrence } from '@/components/coach/players/PlayerCalendar';
+import { CoachAttendanceModal } from '@/components/coach/attendance/CoachAttendanceModal';
+import { getCoachAttendanceTargetFromPlayerCalendarEvent, type AttendanceEventTarget } from '@/lib/calendar/attendance';
 import { PlayerProfileCard } from '@/components/coach/players/PlayerProfileCard';
 import { PlayerSelectorDropdown } from '@/components/coach/players/PlayerSelectorDropdown';
 import { PlayerSheetView } from '@/components/coach/players/PlayerSheetView';
@@ -103,7 +106,7 @@ function InjuryStatusCard({
           <>
             <p className="mt-2 text-xs leading-relaxed text-gray-300">{todaysRecommendation.reason}</p>
             <p className="mt-2 text-[11px] leading-relaxed text-gray-400">
-              Readiness: <span className="font-medium text-gray-200">{todaysRecommendation.score}</span>
+              Readiness: <span className="font-medium text-gray-200">{formatDisplayNumber(todaysRecommendation.score)}</span>
               {' · '}Load risk: <span className="font-medium text-gray-200">{todaysRecommendation.loadRiskLabel}</span>
             </p>
           </>
@@ -283,6 +286,9 @@ function CalendarView({
   onCancelEdit: () => void;
   eventTypeColors: Record<string, string>;
 }) {
+  const [attendanceTarget, setAttendanceTarget] = useState<AttendanceEventTarget | null>(null);
+  const targetFor = ({ event, instanceDate }: SelectedOccurrence) => getCoachAttendanceTargetFromPlayerCalendarEvent(event, instanceDate);
+
   return (
     <>
       <PlayerCalendar
@@ -290,6 +296,10 @@ function CalendarView({
         eventTypeColors={eventTypeColors}
         className="xl:h-[760px]"
         onEditEvent={onEditEvent}
+        attendanceAction={{
+          isAvailable: occurrence => Boolean(targetFor(occurrence)),
+          onOpen: occurrence => setAttendanceTarget(targetFor(occurrence)),
+        }}
       />
       <IndividualEventCreator
         playerId={playerDataset.player.id}
@@ -302,6 +312,7 @@ function CalendarView({
         onCancelEdit={onCancelEdit}
         onSaved={onEventCreated}
       />
+      {attendanceTarget && <CoachAttendanceModal target={attendanceTarget} onClose={() => setAttendanceTarget(null)} />}
     </>
   );
 }

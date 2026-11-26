@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import { ChevronDown, Dumbbell, Pencil } from 'lucide-react';
 import { useData } from '../lib/DataContext';
@@ -10,7 +11,7 @@ import { PainPanel } from './logging/PainPanel';
 import { TrainingLog, SESSION_TYPES, SessionType, SprintingOption, TrainingBodyArea } from '../lib/types';
 import { isAutomaticInjuryPainLevel } from '../lib/injury-status';
 import { v4 as uuidv4 } from 'uuid';
-import { getLoggableOccurrences, getPlayerOccurrences, type PlayerOccurrence } from '../lib/calendar/playerOccurrences';
+import { getLinkedTrainingOccurrence, getLoggableOccurrences, type PlayerOccurrence } from '../lib/calendar/playerOccurrences';
 import { getPreviousPain } from '../lib/previousPain';
 import { format } from 'date-fns';
 import { PUBLIC_BETA_FEATURES } from '../lib/betaScope.mjs';
@@ -39,9 +40,10 @@ export function TrainingForm({ onSaved, onDateChange, selectedDate, initialValue
   const eventMenuId = useId();
   const [eventKey, setEventKey] = useState(initialValues?.calendarEventId ? `${initialValues.calendarEventId}:${initialValues.calendarEventDate || selectedDate}` : '');
   const [pickedEvent, setPickedEvent] = useState<PlayerOccurrence | undefined>();
-  const initialOccurrence = useMemo(() => initialValues?.calendarEventId
-    ? getPlayerOccurrences(calendarEvents, customEventTypes, initialValues.calendarEventDate || selectedDate).find(item => item.event.id === initialValues.calendarEventId)
-    : undefined, [calendarEvents, customEventTypes, initialValues?.calendarEventId, initialValues?.calendarEventDate, selectedDate]);
+  const initialOccurrence = useMemo(
+    () => getLinkedTrainingOccurrence(calendarEvents, customEventTypes, initialValues, selectedDate),
+    [calendarEvents, customEventTypes, initialValues, selectedDate],
+  );
   const eventOptions = useMemo(() => {
     if (!eventSelectionEnabled) return [];
     const options = getLoggableOccurrences(calendarEvents, customEventTypes, trainingLogs.filter(log => log.id !== initialValues?.id), now);
@@ -145,7 +147,7 @@ export function TrainingForm({ onSaved, onDateChange, selectedDate, initialValue
             <button type="button" aria-pressed={!eventKey} onClick={() => { setEventKey(''); setEventMenuOpen(false); }}>Unscheduled session</button>
             {eventOptions.map(item => <button key={item.key} type="button" aria-pressed={item.key === eventKey} onClick={() => {
               setEventKey(item.key); setPickedEvent(item); changeSessionType(item.sessionType); setDuration(String(item.duration)); setPerformanceEnabled(defaultPerformanceEnabled(item.sessionType)); setEventMenuOpen(false);
-            }}><strong>{item.title}</strong><small>{format(item.start, 'EEE, MMM d')} · {item.startTime} · {item.duration} min</small></button>)}
+            }}><strong>{item.title}</strong><small>{format(item.start, 'EEE, MMM d')} · {item.startTime} · {formatDisplayNumber(item.duration)} min</small></button>)}
             {!eventOptions.length && <p>No unlogged activities in the past 24 hours or starting in the next hour.</p>}
           </div>}
           <div id={typeMenuId} hidden={!typeMenuOpen} className="log-session-menu" role="group" aria-label="Session type">

@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import React from 'react';
 import { RecommendationResult } from '../lib/recommendations';
 import type { PlayerDailyContext } from '../lib/player-context';
@@ -115,7 +116,7 @@ export function RecommendationCard({ recommendation, playerContext }: Recommenda
 
       <div id={metricsId} hidden={!showMetrics} className="mb-4 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2.5 text-xs text-gray-300">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span>Readiness <strong className="font-semibold text-white">{recommendation.score} – {recommendation.readinessZoneLabel}</strong></span>
+          <span>Readiness <strong className="font-semibold text-white">{formatDisplayNumber(recommendation.score)} – {recommendation.readinessZoneLabel}</strong></span>
           <span aria-hidden="true" className="text-gray-600">│</span>
           <span>Load Risk – <strong className="font-semibold text-white">{recommendation.loadRiskLabel}</strong></span>
         </div>

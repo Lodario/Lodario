@@ -1,3 +1,4 @@
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import type { CoachPlayer } from '@/components/coach/players/types';
 
 interface PlayerProfileCardProps {
@@ -12,8 +13,8 @@ function getInitials(name: string) {
 
 export function PlayerProfileCard({ player, teamName }: PlayerProfileCardProps) {
   const ageLabel = player.age > 0 ? `${player.age}` : '--';
-  const heightLabel = player.heightCm > 0 ? `${player.heightCm} cm` : '--';
-  const weightLabel = player.weightKg > 0 ? `${player.weightKg} kg` : '--';
+  const heightLabel = player.heightCm > 0 ? `${formatDisplayNumber(player.heightCm)} cm` : '--';
+  const weightLabel = player.weightKg > 0 ? `${formatDisplayNumber(player.weightKg)} kg` : '--';
 
   return (
     <aside className="glass-card h-fit p-5 sm:p-6">

@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import { chartPoint, chartActivePoint } from '@/lib/chartPoints';
 import React from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, LineChart, Line } from 'recharts';
@@ -43,7 +44,7 @@ const CustomTooltip = ({ active, payload, label }: any) => {
         <p className="text-white font-bold text-sm mb-1">{label}</p>
         {payload.map((entry: any, index: number) => (
           <p key={index} className="text-xs" style={{ color: entry.color }}>
-            {entry.name}: {entry.value}
+            {entry.name}: {Array.isArray(entry.value) ? entry.value.map(formatDisplayNumber).join('–') : formatDisplayNumber(entry.value)}
           </p>
         ))}
       </div>
@@ -84,7 +85,7 @@ export function ReadinessChart({ days }: ChartProps) {
           </defs>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.05)" vertical={false} />
           <XAxis {...dateAxisProps} />
-          <YAxis stroke="gray" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} />
+          <YAxis tickFormatter={formatDisplayNumber} stroke="gray" fontSize={10} tickLine={false} axisLine={false} domain={[0, 100]} />
           <Tooltip content={<CustomTooltip />} />
           <Area type="monotone" dataKey="score" name="Score" stroke="var(--metric-readiness)" fillOpacity={1} fill="url(#colorScore)" strokeWidth={3} dot={chartPoint} activeDot={chartActivePoint} />
         </AreaChart>
@@ -115,7 +116,7 @@ export function LoadChart({ days }: ChartProps) {
         <BarChart data={data} margin={chartMargin}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.05)" vertical={false} />
           <XAxis {...dateAxisProps} />
-          <YAxis stroke="gray" fontSize={10} tickLine={false} axisLine={false} />
+          <YAxis tickFormatter={formatDisplayNumber} stroke="gray" fontSize={10} tickLine={false} axisLine={false} />
           <Tooltip content={<CustomTooltip />} cursor={{ fill: 'rgba(var(--design-neutral-rgb,255,255,255),0.05)' }} />
           <Bar dataKey="load" name="Load (Intensity × Duration)" fill="var(--metric-load)" radius={[4, 4, 0, 0]} />
         </BarChart>
@@ -159,7 +160,7 @@ export function FatigueEnergyChart({ days }: ChartProps) {
         <LineChart data={data} margin={chartMargin}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(var(--design-neutral-rgb,255,255,255),0.05)" vertical={false} />
           <XAxis {...dateAxisProps} />
-          <YAxis stroke="gray" fontSize={10} tickLine={false} axisLine={false} domain={[0, 10]} />
+          <YAxis tickFormatter={formatDisplayNumber} stroke="gray" fontSize={10} tickLine={false} axisLine={false} domain={[0, 10]} />
           <Tooltip content={<CustomTooltip />} />
           <Line type="monotone" dataKey="energy" name="Energy" stroke="var(--metric-energy)" strokeWidth={3} dot={{ ...chartPoint, r: 3 }} activeDot={chartActivePoint} />
           <Line type="monotone" dataKey="fatigue" name="Fatigue" stroke="var(--metric-fatigue)" strokeWidth={3} dot={{ ...chartPoint, r: 3 }} activeDot={chartActivePoint} />

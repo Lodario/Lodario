@@ -23,7 +23,14 @@ html[data-landing-page='true'] { scroll-behavior:smooth; }
 .landing-nav-links button[aria-expanded='true'] svg { transform:rotate(180deg); }
 .landing-signin { display:inline-flex; align-items:center; min-height:44px; font-size:14px; color:#343640; white-space:nowrap; }
 .landing-nav-actions { gap:24px; }
-.landing-nav-actions .landing-signin[data-authenticated='true'] { display:none; }
+.landing-account-actions { display:inline-flex; flex-wrap:wrap; align-items:center; gap:8px 16px; max-width:100%; }
+.landing-signup-link { display:inline-flex; align-items:center; min-height:44px; color:inherit; font-size:14px; font-weight:600; white-space:nowrap; }
+.landing-signup-link:hover { text-decoration:underline; }
+.landing-nav-actions .landing-account-actions { flex-wrap:nowrap; gap:14px; }
+.landing-nav-actions .landing-signup-link { font-size:13px; }
+.landing-beta-card .landing-account-actions { display:flex; }
+.landing-final-cta .landing-account-actions { margin-top:30px; }
+.landing-final-cta .landing-account-actions .landing-button { margin-top:0; }
 .landing-button { min-height:56px; display:inline-flex; justify-content:center; align-items:center; gap:22px; padding:16px 25px; border:1px solid transparent; border-radius:99px; background:#191a20; color:#fff; font-size:16px; font-weight:500; line-height:1.2; white-space:nowrap; transition:background .25s,transform .35s,box-shadow .35s; }
 .landing-button svg { color:#ffb35e; transition:transform .35s; }
 .landing-button:hover { background:#343640; transform:translateY(-2px); box-shadow:0 8px 22px rgba(25,26,32,.14); }
@@ -352,6 +359,8 @@ html[data-landing-page='true'] { scroll-behavior:smooth; }
   .landing-brand img { width:28px; height:28px; }
   .landing-nav-actions { gap:9px; }
   .landing-nav-actions > .landing-signin { display:none; }
+  .landing-nav-actions .landing-account-actions { gap:6px; }
+  .landing-nav-actions .landing-signup-link { font-size:11px; }
   .landing-nav-cta { padding:11px 15px; font-size:12px; gap:10px; }
   .landing-nav-cta svg { width:15px; }
   .landing-mega-menu { max-height:calc(100svh - 72px); overflow-y:auto; padding-block:16px 24px; }
@@ -479,6 +488,7 @@ html[data-landing-page='true'] { scroll-behavior:smooth; }
   .landing-brand { font-size:21px; gap:5px; }
   .landing-brand img { width:25px; height:25px; }
   .landing-nav-actions { gap:3px; }
+  .landing-nav-actions .landing-signup-link { display:none; }
   .landing-nav-cta { padding:11px 12px; font-size:11px; gap:8px; }
   .landing-hero-copy { width:calc(100% - 32px); }
   .landing-hero-actions { gap:18px; }

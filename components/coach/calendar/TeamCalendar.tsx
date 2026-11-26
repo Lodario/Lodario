@@ -1,12 +1,13 @@
-import { CALENDAR_HOURS as hours, getCalendarInitialHour } from '@/lib/calendar/schedule';
+import { CALENDAR_HOURS as hours, getCoachWeekInitialHour } from '@/lib/calendar/schedule';
 import { useCalendarViewport } from '@/hooks/useCalendarViewport';
 import { getCoachCalendarEventColor, getCoachDraftOutline } from '@/lib/coach/calendarAppearance';
-import { addDays, addWeeks, format, isSameDay, startOfWeek, subDays, subWeeks } from 'date-fns';
+import { addDays, addWeeks, format, isSameDay, startOfWeek, subWeeks } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { CSSProperties } from 'react';
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { TeamCalendarItem } from '@/components/coach/calendar/types';
 import { resolveCalendarOccurrence } from '@/lib/calendar/events';
+import { CoachCalendarAgenda } from '@/components/coach/calendar/CoachCalendarAgenda';
 import { usePersistedState } from '@/lib/usePersistedState';
 
 interface TeamCalendarProps {
@@ -14,10 +15,14 @@ interface TeamCalendarProps {
   eventTypeColors?: Record<string, string>;
   className?: string;
   style?: CSSProperties;
+  defaultOpeningHour?: 9 | 14;
+  attendanceAction?: {
+    isAvailable: (item: TeamCalendarItem, date: string) => boolean;
+    onOpen: (item: TeamCalendarItem, date: string) => void;
+  };
   selectedItemId?: string | null;
-  onSelectItem?: (item: TeamCalendarItem, instanceDate: string, click?: { x: number; y: number }) => void;
+  onSelectItem?: (item: TeamCalendarItem, instanceDate: string) => void;
   onSelectEmptySlot?: (date: string, hour: number) => void;
-  onCalendarViewportChange?: () => void;
 }
 
 interface ParsedCalendarItem extends TeamCalendarItem {
@@ -26,6 +31,8 @@ interface ParsedCalendarItem extends TeamCalendarItem {
   renderedTitle: string;
   renderedDescription?: string;
   renderedEventTypeId: string;
+  renderedStartTime: string;
+  renderedEndTime: string;
   startHour: number;
   startMinute: number;
   endHour: number;
@@ -36,10 +43,6 @@ interface EventLayout {
   column: number;
   totalColumns: number;
 }
-
-const visibleHourCount = 18;
-const dayHourRowHeight = 44;
-const weekHourRowHeight = 40;
 
 function parseTime(timeStr: string): { hour: number; minute: number } {
   const [hourValue = '0', minuteValue = '0'] = timeStr.split(':');
@@ -160,6 +163,8 @@ function parseDayItems(items: TeamCalendarItem[], dateString: string): ParsedCal
       renderedTitle: occurrence.title,
       renderedDescription: occurrence.description,
       renderedEventTypeId: occurrence.eventTypeId,
+      renderedStartTime: occurrence.startTime,
+      renderedEndTime: occurrence.endTime,
       startHour: Math.floor(startTotal / 60),
       startMinute: startTotal % 60,
       endHour: Math.floor(endTotal / 60),
@@ -170,159 +175,21 @@ function parseDayItems(items: TeamCalendarItem[], dateString: string): ParsedCal
   return parsedItems;
 }
 
-function DaySchedule({
-  date,
-  items,
-  selectedItemId,
-  onSelectItem,
-  onSelectEmptySlot,
-  onCalendarViewportChange,
-  eventTypeColors,
-}: {
-  date: Date;
-  items: TeamCalendarItem[];
-  selectedItemId?: string | null;
-  onSelectItem?: (item: TeamCalendarItem, instanceDate: string, click?: { x: number; y: number }) => void;
-  onSelectEmptySlot?: (date: string, hour: number) => void;
-  onCalendarViewportChange?: () => void;
-  eventTypeColors: Record<string, string>;
-}) {
-  const dateKey = format(date, 'yyyy-MM-dd');
-  const dayItems = useMemo(() => parseDayItems(items, dateKey), [dateKey, items]);
-  const layout = useMemo(() => computeOverlapGroups(dayItems, 4), [dayItems]);
-  const initialHour = getCalendarInitialHour(dayItems);
-  const scheduleRef = useCalendarViewport(dateKey, initialHour);
-
-  useEffect(() => {
-    const container = scheduleRef.current;
-    if (!container || !onCalendarViewportChange) return;
-
-    const handleScroll = () => onCalendarViewportChange();
-    container.addEventListener('scroll', handleScroll, { passive: true });
-
-    return () => {
-      container.removeEventListener('scroll', handleScroll);
-    };
-  }, [onCalendarViewportChange, scheduleRef]);
-
-  return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
-      <div className="border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-4 py-2">
-        <p className="text-xs uppercase tracking-wide text-gray-400">Day View</p>
-        <p className="text-sm font-semibold text-white">{format(date, 'EEEE, MMM d')}</p>
-      </div>
-
-      {dayItems.length === 0 ? (
-        <p className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--surface-shell-rgb),0.92)] px-3 py-2 text-center text-xs text-gray-300 shadow-lg">
-          No activities scheduled for this day.
-        </p>
-      ) : null}
-
-      <div
-        ref={scheduleRef}
-        className="min-h-0 quiet-scroll overflow-y-auto"
-        style={{ height: `${Math.min(visibleHourCount, 24 - initialHour) * dayHourRowHeight}px` }}
-      >
-        {hours.map((hour) => {
-          const itemsHere = dayItems.filter((item) =>
-            getHourCellCoverage(hour, item.startHour, item.startMinute, item.endHour, item.endMinute)
-          );
-          const startsHere = dayItems.filter((item) => item.startHour === hour);
-          const isCellEmpty = itemsHere.length === 0;
-
-          return (
-            <div key={hour} data-hour={hour} className="flex min-h-[44px] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.05)]">
-              <div className="w-12 shrink-0 pr-2 pt-1 text-right text-[10px] font-medium text-gray-500">
-                {formatHourLabel(hour)}
-              </div>
-              <div
-                className="relative flex-1 border-l border-[rgba(var(--design-neutral-rgb,255,255,255),0.06)]"
-                role={isCellEmpty && onSelectEmptySlot ? 'button' : undefined}
-                onClick={isCellEmpty && onSelectEmptySlot ? () => onSelectEmptySlot(dateKey, hour) : undefined}
-              >
-                {itemsHere.map((item) => {
-                  const coverage = getHourCellCoverage(hour, item.startHour, item.startMinute, item.endHour, item.endMinute);
-                  if (!coverage) return null;
-                  const itemLayout = layout.get(item.layoutId);
-                  const column = itemLayout?.column ?? 0;
-                  const totalColumns = itemLayout?.totalColumns ?? 1;
-                  const slotWidth = 100 / totalColumns;
-                  const isSelected = selectedItemId === item.id;
-
-                  return (
-                    <div
-                      key={`${item.layoutId}-${hour}`}
-                      className={`absolute cursor-pointer rounded-r ${
-                        item.kind === 'task' ? 'border border-dashed border-white/30' : ''
-                      } ${item.status === 'completed' ? 'opacity-45' : 'opacity-75'} ${isSelected ? 'ring-2 ring-[var(--accent-secondary)]' : ''}`}
-                      style={{
-                        backgroundColor: getCoachCalendarEventColor(item.type, item.renderedEventTypeId, eventTypeColors),
-
-                        ...getCoachDraftOutline(item.isDraft),
-                        top: `${coverage.top * 100}%`,
-                        height: `${coverage.height * 100}%`,
-                        left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
-                        width: totalColumns > 1 ? `${slotWidth}%` : '100%',
-                      }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onSelectItem?.(item, item.instanceDate, { x: event.clientX, y: event.clientY });
-                      }}
-                    />
-                  );
-                })}
-
-                {startsHere.map((item) => {
-                  const coverage = getHourCellCoverage(hour, item.startHour, item.startMinute, item.endHour, item.endMinute);
-                  if (!coverage) return null;
-                  const itemLayout = layout.get(item.layoutId);
-                  const column = itemLayout?.column ?? 0;
-                  const totalColumns = itemLayout?.totalColumns ?? 1;
-                  const slotWidth = 100 / totalColumns;
-
-                  return (
-                    <button
-                      key={`${item.layoutId}-label`}
-                      type="button"
-                      className="absolute z-10 truncate px-1.5 text-left text-[10px] font-semibold text-white"
-                      style={{
-                        top: `${coverage.top * 100}%`,
-                        left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
-                        width: totalColumns > 1 ? `${slotWidth}%` : '100%',
-                      }}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onSelectItem?.(item, item.instanceDate, { x: event.clientX, y: event.clientY });
-                      }}
-                    >
-                      {item.kind === 'task' ? `Task: ${item.renderedTitle}` : item.renderedTitle}{item.isDraft ? ' · Draft' : ''}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function WeekSchedule({
   currentDate,
   items,
+  defaultOpeningHour,
   selectedItemId,
   onSelectItem,
   onSelectEmptySlot,
-  onCalendarViewportChange,
   eventTypeColors,
 }: {
   currentDate: Date;
   items: TeamCalendarItem[];
+  defaultOpeningHour: 9 | 14;
   selectedItemId?: string | null;
-  onSelectItem?: (item: TeamCalendarItem, instanceDate: string, click?: { x: number; y: number }) => void;
+  onSelectItem?: TeamCalendarProps['onSelectItem'];
   onSelectEmptySlot?: (date: string, hour: number) => void;
-  onCalendarViewportChange?: () => void;
   eventTypeColors: Record<string, string>;
 }) {
   const weekStart = startOfWeek(currentDate, { weekStartsOn: 1 });
@@ -332,26 +199,14 @@ function WeekSchedule({
     return weekDays.map((day) => parseDayItems(items, format(day, 'yyyy-MM-dd')));
   }, [items, weekDays]);
 
-  const initialHour = getCalendarInitialHour(parsedByDay.flat());
-  const scheduleRef = useCalendarViewport(format(weekStart, 'yyyy-MM-dd'), initialHour);
+  const initialHour = getCoachWeekInitialHour(parsedByDay.flat(), defaultOpeningHour);
+  const scheduleRef = useCalendarViewport(format(weekStart, 'yyyy-MM-dd'), initialHour, true);
 
   const layoutsByDay = useMemo(() => parsedByDay.map((dayItems) => computeOverlapGroups(dayItems, 2)), [parsedByDay]);
 
-  useEffect(() => {
-    const container = scheduleRef.current;
-    if (!container || !onCalendarViewportChange) return;
-
-    const handleScroll = () => onCalendarViewportChange();
-    container.addEventListener('scroll', handleScroll, { passive: true });
-
-    return () => {
-      container.removeEventListener('scroll', handleScroll);
-    };
-  }, [onCalendarViewportChange, scheduleRef]);
-
   return (
-    <div className="hidden h-full min-h-0 md:block">
-      <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
+    <div className="h-full min-h-0 overflow-x-auto">
+      <div className="relative flex h-full min-h-0 min-w-[560px] flex-col overflow-hidden rounded-xl md:min-w-0 border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
         <div className="flex border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)]">
           <div className="w-10 shrink-0" />
           <div className="grid flex-1 grid-cols-7">
@@ -379,8 +234,8 @@ function WeekSchedule({
 
         <div
           ref={scheduleRef}
-          className="min-h-0 quiet-scroll overflow-y-auto"
-          style={{ height: `${Math.min(visibleHourCount, 24 - initialHour) * weekHourRowHeight}px` }}
+          className="coach-week-hours min-h-0 flex-1 quiet-scroll overflow-y-auto"
+          style={{ '--visible-calendar-hours': 24 - initialHour } as CSSProperties}
         >
           {hours.map((hour) => (
             <div key={hour} data-hour={hour} className="flex min-h-[40px] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.05)]">
@@ -431,7 +286,7 @@ function WeekSchedule({
                             }}
                             onClick={(event) => {
                               event.stopPropagation();
-                              onSelectItem?.(item, item.instanceDate, { x: event.clientX, y: event.clientY });
+                              onSelectItem?.(item, item.instanceDate);
                             }}
                           />
                         );
@@ -458,7 +313,7 @@ function WeekSchedule({
                             }}
                             onClick={(event) => {
                               event.stopPropagation();
-                              onSelectItem?.(item, item.instanceDate, { x: event.clientX, y: event.clientY });
+                              onSelectItem?.(item, item.instanceDate);
                             }}
                           >
                             {item.kind === 'task' ? `Task: ${item.renderedTitle}` : item.renderedTitle}{item.isDraft ? ' · Draft' : ''}
@@ -481,13 +336,15 @@ export function TeamCalendar({
   items,
   className,
   style,
+  defaultOpeningHour = 14,
+  attendanceAction,
   selectedItemId,
   onSelectItem,
   onSelectEmptySlot,
-  onCalendarViewportChange,
   eventTypeColors = {},
 }: TeamCalendarProps) {
-  const [view, setView] = usePersistedState<'Day' | 'Week'>('lodario:coach-team-calendar:view', 'Week');
+  const [storedView, setView] = usePersistedState<'Day' | 'Week' | 'Agenda'>('lodario:coach-team-calendar:view', 'Week');
+  const view = storedView === 'Week' ? 'Week' : 'Agenda';
   const [currentDateKey, setCurrentDateKey] = usePersistedState('lodario:coach-team-calendar:date', format(new Date(), 'yyyy-MM-dd'));
   const currentDate = useMemo(() => new Date(`${currentDateKey}T00:00:00`), [currentDateKey]);
 
@@ -497,17 +354,15 @@ export function TeamCalendar({
       : format(currentDate, 'MMM d, yyyy');
 
   return (
-    <section className={`glass-card flex min-h-[620px] flex-col p-4 sm:p-5 xl:min-h-0 ${className ?? ''}`} style={style}>
+    <section className={`glass-card flex min-h-[620px] min-w-0 flex-col p-4 sm:p-5 xl:min-h-0 ${view === 'Week' ? 'coach-week-panel' : ''} ${className ?? ''}`} style={style}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1">
-          {(['Day', 'Week'] as const).map((mode) => (
+          {(['Agenda', 'Week'] as const).map((mode) => (
             <button
               key={mode}
-            type="button"
-            onClick={() => {
-              onCalendarViewportChange?.();
-              setView(mode);
-            }}
+              type="button"
+              aria-pressed={view === mode}
+              onClick={() => setView(mode)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                 view === mode ? 'bg-[var(--card-bg)] text-white' : 'text-gray-400 hover:text-white'
               }`}
@@ -520,66 +375,58 @@ export function TeamCalendar({
         <div className="flex items-center gap-2 rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2 py-1">
           <button
             type="button"
-            onClick={() => {
-              onCalendarViewportChange?.();
-              setCurrentDateKey(format(view === 'Week' ? subWeeks(currentDate, 1) : subDays(currentDate, 1), 'yyyy-MM-dd'));
-            }}
+            onClick={() => setCurrentDateKey(format(subWeeks(currentDate, 1), 'yyyy-MM-dd'))}
             className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white"
-            aria-label="Previous period"
+            aria-label="Previous week"
           >
             <ChevronLeft size={16} />
           </button>
           <p className="min-w-[148px] text-center text-xs font-semibold text-white">{viewLabel}</p>
           <button
             type="button"
-            onClick={() => {
-              onCalendarViewportChange?.();
-              setCurrentDateKey(format(view === 'Week' ? addWeeks(currentDate, 1) : addDays(currentDate, 1), 'yyyy-MM-dd'));
-            }}
+            onClick={() => setCurrentDateKey(format(addWeeks(currentDate, 1), 'yyyy-MM-dd'))}
             className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white"
-            aria-label="Next period"
+            aria-label="Next week"
           >
             <ChevronRight size={16} />
           </button>
         </div>
       </div>
 
-      <div className="min-h-0 flex-1">
-        {view === 'Day' ? (
-          <DaySchedule
+      <div className="min-h-0 min-w-0 flex-1">
+        {view === 'Agenda' ? (
+          <CoachCalendarAgenda
             date={currentDate}
+            entries={parseDayItems(items, currentDateKey).map(item => {
+              return {
+                id: item.layoutId,
+                title: item.kind === 'task' ? `Task: ${item.renderedTitle}` : item.renderedTitle,
+                description: item.renderedDescription,
+                startTime: item.renderedStartTime,
+                endTime: item.renderedEndTime,
+                color: getCoachCalendarEventColor(item.type, item.renderedEventTypeId, eventTypeColors),
+                isDraft: item.isDraft,
+                selected: selectedItemId === item.id,
+                onOpen: onSelectItem ? () => onSelectItem(item, item.instanceDate) : undefined,
+                onViewAttendance: attendanceAction?.isAvailable(item, item.instanceDate)
+                  ? () => attendanceAction.onOpen(item, item.instanceDate)
+                  : undefined,
+              };
+            })}
+            onSelectDate={setCurrentDateKey}
+            onAdd={onSelectEmptySlot ? () => onSelectEmptySlot(currentDateKey, 9) : undefined}
+          />
+        ) : (
+          <WeekSchedule
+            currentDate={currentDate}
             items={items}
+            defaultOpeningHour={defaultOpeningHour}
             selectedItemId={selectedItemId}
-            onSelectItem={onSelectItem}
+            onSelectItem={onSelectItem ?? attendanceAction?.onOpen}
             onSelectEmptySlot={onSelectEmptySlot}
-            onCalendarViewportChange={onCalendarViewportChange}
             eventTypeColors={eventTypeColors}
           />
-        ) : null}
-        {view === 'Week' ? (
-          <>
-            <div className="md:hidden">
-              <DaySchedule
-                date={currentDate}
-                items={items}
-                selectedItemId={selectedItemId}
-                onSelectItem={onSelectItem}
-                onSelectEmptySlot={onSelectEmptySlot}
-                onCalendarViewportChange={onCalendarViewportChange}
-                eventTypeColors={eventTypeColors}
-              />
-            </div>
-            <WeekSchedule
-              currentDate={currentDate}
-              items={items}
-              selectedItemId={selectedItemId}
-              onSelectItem={onSelectItem}
-              onSelectEmptySlot={onSelectEmptySlot}
-              onCalendarViewportChange={onCalendarViewportChange}
-              eventTypeColors={eventTypeColors}
-            />
-          </>
-        ) : null}
+        )}
       </div>
     </section>
   );

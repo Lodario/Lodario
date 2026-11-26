@@ -2,7 +2,9 @@
 // Run only against the disposable, loopback-only database described in docs/launch/country-beta-status.md.
 import assert from 'node:assert/strict';
 import { Client } from 'pg';
-const admin = new Client({ host: '127.0.0.1', port: 55432, user: 'postgres', database: 'lodario_country_test' });
+const database = process.env.LODARIO_TEST_DATABASE || 'lodario_country_test';
+if (!/^lodario_(?:country|integration)_test$/.test(database)) throw new Error('An isolated test database is required');
+const admin = new Client({ host: '127.0.0.1', port: Number(process.env.LODARIO_TEST_PG_PORT || 55432), user: 'postgres', database });
 await admin.connect();
 const q = (sql, params) => admin.query(sql, params);
 let checks = 0;
@@ -110,6 +112,41 @@ try {
   assert.equal(attendance.rows[0].attendance_status,'did');
   await deny(()=>rpc(stranger,'set_calendar_event_attendance',[team.id,group,today,fallback.id,'did_not']));
   pass('Minor RSVP and Coach attendance persist; unrelated users cannot record attendance');
+
+  const newcomer=await user();
+  await rpc(newcomer,'player_set_initial_age',[dob(20),'PT']);
+  await consent(newcomer);
+  const teamMeta={coachManaged:true,coachId:coach.id,published:true,kind:'event',teamId:team.id,assignmentScope:'team'};
+  const recurringGroup=crypto.randomUUID();
+  const weekday=new Date(today+'T12:00:00Z').getUTCDay()||7;
+  for(const [title,recurrence,meta] of [
+    ['Recurring team session','weekly',{...teamMeta,eventGroupId:recurringGroup}],
+    ['Coach draft','none',{...teamMeta,eventGroupId:crypto.randomUUID(),published:false}],
+    ['Individual assignment','none',{...teamMeta,eventGroupId:crypto.randomUUID(),assignmentScope:'player',assignedPlayerId:fallback.id}],
+  ]) {
+    await asUser(coach,`INSERT INTO public.calendar_events(user_id,event_type_id,title,description,start_time,end_time,recurrence,recurrence_config)
+      VALUES($1,'training',$2,'Synthetic details',$3,$4,$5,$6)`,
+      [fallback.id,title,today+'T18:00',today+'T19:00',recurrence,JSON.stringify({days:[weekday],meta})]);
+  }
+  const personalInsert=`INSERT INTO public.calendar_events(user_id,event_type_id,title,start_time,end_time,recurrence_config)
+    VALUES($1,'training','Personal schedule',$2,$3,$4)`;
+  await asUser(newcomer,personalInsert,[newcomer.id,today+'T08:00',today+'T09:00',JSON.stringify({})]);
+  assert.equal(await rpc(newcomer,'sync_my_team_calendar'),0);
+  await rpc(newcomer,'join_team_by_invite_code',['TESTC123']);
+  await deny(()=>asUser(newcomer,personalInsert,[newcomer.id,today+'T08:00',today+'T09:00',JSON.stringify({meta:{...teamMeta,eventGroupId:crypto.randomUUID()}})]));
+  assert.equal(await rpc(newcomer,'sync_my_team_calendar'),2);
+  assert.equal(await rpc(newcomer,'sync_my_team_calendar'),0);
+  const copied=(await asUser(newcomer,'SELECT title, description, recurrence, recurrence_config FROM public.calendar_events ORDER BY title')).rows;
+  assert.deepEqual(copied.map(row=>row.title),['Personal schedule','Recurring team session','Synthetic team event']);
+  assert.equal(copied[1].description,'Synthetic details');
+  assert.equal(copied[1].recurrence,'weekly');
+  assert.deepEqual(copied[1].recurrence_config.days,[weekday]);
+  assert.equal(copied[1].recurrence_config.meta.eventGroupId,recurringGroup);
+  assert.equal((await asUser(newcomer,'SELECT * FROM public.set_my_calendar_event_rsvp($1,$2,$3,$4)',[team.id,group,today,'going'])).rows[0].rsvp_status,'going');
+  assert.equal(await rpc(stranger,'sync_my_team_calendar'),0);
+  await q("UPDATE public.team_memberships SET status='removed' WHERE team_id=$1 AND user_id=$2",[team.id,newcomer.id]);
+  assert.equal(await rpc(newcomer,'sync_my_team_calendar'),0);
+  pass('New members inherit only published team sessions; repeats preserve recurrence and RSVP without duplicates or overwriting personal plans');
 
   await deny(()=>asUser(fallback,'SELECT * FROM public.ai_usage'));
   await deny(()=>rpc(fallback,'reserve_player_ai_message',[fallback.id,'free',10,10]));

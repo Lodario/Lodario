@@ -11,6 +11,12 @@ const withSerwist = withSerwistInit({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   outputFileTracingRoot: fileURLToPath(new URL('.', import.meta.url)),
+  ...(process.env.NODE_ENV === 'development' ? {
+    // A production preview may have installed its worker on this same origin.
+    async rewrites() {
+      return { beforeFiles: [{ source: '/sw.js', destination: '/unregister-dev-worker.js' }] };
+    },
+  } : {}),
   webpack(config) {
     if (process.env.LODARIO_DISABLE_BUILD_CACHE === '1') config.cache = false;
     return config;

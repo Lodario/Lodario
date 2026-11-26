@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CheckCircle2, ChevronDown, ChevronUp, CircleX, ClipboardCheck, FileText, Minus } from 'lucide-react';
@@ -648,7 +649,7 @@ export function PlayerSheetView({
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 text-xs sm:grid-cols-4">
                 <Metric label="Position" value={dataset.player.positions.join(', ') || '—'} />
-                <Metric label="Height / Weight" value={`${dataset.player.heightCm || '—'} cm · ${dataset.player.weightKg || '—'} kg`} />
+                <Metric label="Height / Weight" value={`${dataset.player.heightCm ? formatDisplayNumber(dataset.player.heightCm) : '—'} cm · ${dataset.player.weightKg ? formatDisplayNumber(dataset.player.weightKg) : '—'} kg`} />
                 <Metric label="Wellness" value={<WellnessStatus completed={dataset.dailyWellness.completedToday} />} />
                 <Metric
                   label="Attendance"
@@ -774,8 +775,8 @@ function FragmentRow({
       <tr className={`border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.07)] transition-colors hover:bg-white/[0.025] ${expanded || attendanceExpanded ? 'bg-white/[0.02]' : ''}`}>
         <td className="px-5 py-3"><PlayerIdentity dataset={dataset} /></td>
         <td className="px-3 py-3 text-xs text-gray-300">{dataset.player.positions.join(', ') || '—'}</td>
-        <td className="px-3 py-3 text-xs text-gray-300">{dataset.player.heightCm ? `${dataset.player.heightCm} cm` : '—'}</td>
-        <td className="px-3 py-3 text-xs text-gray-300">{dataset.player.weightKg ? `${dataset.player.weightKg} kg` : '—'}</td>
+        <td className="px-3 py-3 text-xs text-gray-300">{dataset.player.heightCm ? `${formatDisplayNumber(dataset.player.heightCm)} cm` : '—'}</td>
+        <td className="px-3 py-3 text-xs text-gray-300">{dataset.player.weightKg ? `${formatDisplayNumber(dataset.player.weightKg)} kg` : '—'}</td>
         <td className="px-3 py-3"><HealthBadge status={dataset.injuryStatus} /></td>
         <td className="px-3 py-3"><WellnessStatus completed={dataset.dailyWellness.completedToday} /></td>
         <td className="px-3 py-3">

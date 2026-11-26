@@ -54,7 +54,12 @@ export function LandingHeader() {
     <div id="landing-product-menu" className={`landing-mega-menu ${open ? 'is-open' : ''}`} aria-hidden={!open}>
       <div className="landing-container landing-menu-grid">
         {products.map(({ icon: Icon, title, copy, href }) => <a key={href} href={href} onClick={() => setOpen(false)}><span className="landing-menu-icon"><Icon size={25} strokeWidth={1.5} /></span><strong>{title}<ArrowUpRight size={18} /></strong><p>{copy}</p></a>)}
-        <nav className="landing-mobile-links" aria-label="Mobile navigation"><a href="#your-workspace" onClick={() => setOpen(false)}>Players, Coaches & Guardians</a><a href="#start-free" onClick={() => setOpen(false)}>Explore the free beta</a><LandingAccountLink variant="signin" /></nav>
+        <nav className="landing-mobile-links" aria-label="Mobile navigation">
+          <a href="#your-workspace" onClick={() => setOpen(false)}>Players, Coaches & Guardians</a>
+          <a href="#start-free" onClick={() => setOpen(false)}>Explore the free beta</a>
+          <LandingAccountLink variant="signin" />
+          <Link href="/player-signup" onClick={() => setOpen(false)}>Sign Up</Link>
+        </nav>
       </div>
     </div>
     <div className="landing-reading-progress" aria-hidden="true" />

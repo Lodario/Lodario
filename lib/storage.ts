@@ -253,7 +253,15 @@ export class StorageService {
   }
 
   // --- Calendar Events ---
-  static async getCalendarEvents(): Promise<CalendarEvent[]> {
+  static async getCalendarEvents({ syncTeamCalendar = false } = {}): Promise<CalendarEvent[]> {
+    if (syncTeamCalendar) {
+      try {
+        const { error } = await supabase.rpc('sync_my_team_calendar');
+        if (error && error.code !== 'PGRST202') console.warn('[storage] Team calendar sync failed.');
+      } catch {
+        console.warn('[storage] Team calendar sync failed.');
+      }
+    }
     const { data, error } = await supabase
       .from('calendar_events')
       .select('*')

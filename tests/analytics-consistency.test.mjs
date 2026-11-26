@@ -228,6 +228,69 @@ test('every team and coach player graph binds its labelled series to the expecte
   }
 });
 
+test('coach player analytics keeps the tooltip on the right until it would clip', t => {
+  const original = { document: globalThis.document, window: globalThis.window, ResizeObserver: globalThis.ResizeObserver };
+  const viewport = { clientWidth: 620 };
+  const listeners = new Map();
+  const tooltip = { style: {}, getBoundingClientRect: () => ({ width: 130 }) };
+  const visualViewport = {
+    width: 620, offsetLeft: 0,
+    addEventListener: (event, listener) => listeners.set(`visual-${event}`, listener),
+    removeEventListener: event => listeners.delete(`visual-${event}`),
+  };
+  let applyLayout, placement = null;
+  globalThis.document = { documentElement: viewport, body: {} };
+  globalThis.window = {
+    visualViewport,
+    addEventListener: (event, listener) => listeners.set(event, listener),
+    removeEventListener: event => listeners.delete(event),
+  };
+  globalThis.ResizeObserver = undefined;
+  t.after(() => {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete globalThis[key]; else globalThis[key] = value;
+    }
+  });
+
+  const file = 'components/coach/players/PlayerAnalyticsChart.tsx';
+  const { ChartTooltipPortal } = loader({
+    react: {
+      ...React,
+      useRef: () => ({ current: tooltip }),
+      useState: () => [placement, update => { placement = update(placement); }],
+      useLayoutEffect: effect => { applyLayout = effect; },
+    },
+    'react-dom': { createPortal: element => element },
+    recharts: {},
+  }, { [file]: 'ChartTooltipPortal' })(file);
+  const props = {
+    active: true,
+    coordinate: { x: 300, y: 40 },
+    payload: [{ name: 'Sleep Score', value: 65 }],
+    chartContainer: { getBoundingClientRect: () => ({ left: 24, top: 100 }) },
+  };
+  const view = ChartTooltipPortal(props);
+  assert.equal(view.props.style.width, 'max-content');
+  assert.equal(view.props.style.left, 0);
+  const cleanup = applyLayout();
+  assert.equal(ChartTooltipPortal(props).props.style.transform, 'translate(336px, 152px)');
+
+  visualViewport.width = 360;
+  listeners.get('visual-resize')();
+  assert.equal(ChartTooltipPortal(props).props.style.transform, 'translate(182px, 152px)');
+
+  visualViewport.width = 620;
+  viewport.clientWidth = 360;
+  listeners.get('resize')();
+  assert.equal(ChartTooltipPortal(props).props.style.transform, 'translate(182px, 152px)');
+
+  viewport.clientWidth = 620;
+  listeners.get('resize')();
+  assert.equal(ChartTooltipPortal(props).props.style.transform, 'translate(336px, 152px)');
+  cleanup();
+  assert.equal(listeners.size, 0);
+});
+
 test('startup waits for sequential loading gates and never replays the branded splash after completion', () => {
   const states = [], dependencies = [], cleanups = [];
   let cursor = 0, pendingEffects = [];

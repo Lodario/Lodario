@@ -1,3 +1,4 @@
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import React from 'react';
 
 interface ReadinessGaugeProps {
@@ -44,7 +45,7 @@ export function ReadinessGauge({ score, color, label }: ReadinessGaugeProps) {
         </svg>
         <div className="absolute flex flex-col items-center justify-center">
           <span className="text-[28px] font-black leading-none tracking-normal" style={{ color }}>
-            {progress}
+            {formatDisplayNumber(progress)}
           </span>
           <span className="mt-0.5 text-[10px] font-bold text-white/80 capitalize">{label}</span>
         </div>

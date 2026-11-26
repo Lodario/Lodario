@@ -32,7 +32,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="player-profile-page px-4 pt-7 pb-8 max-w-md mx-auto">
+    <div className="player-profile-page px-4 pt-7 pb-14 max-w-md mx-auto">
       <header className="profile-topbar">
         <button type="button" className="app-circle-action" onClick={closeProfile} aria-label="Close profile">
           <span className="app-circle-face"><X size={21} /></span>

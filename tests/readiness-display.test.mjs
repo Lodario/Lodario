@@ -13,7 +13,12 @@ function loadComponent(relativePath) {
     compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, esModuleInterop: true },
   }).outputText;
   const module = { exports: {} };
-  new Function('require', 'module', 'exports', output)(createRequire(fileURLToPath(url)), module, module.exports);
+  const require = createRequire(fileURLToPath(url));
+  new Function('require', 'module', 'exports', output)(
+    name => name === '@/lib/format-display-number' ? loadComponent('../lib/format-display-number.ts') : require(name),
+    module,
+    module.exports,
+  );
   return module.exports;
 }
 
@@ -21,6 +26,16 @@ const { HomeReadiness } = loadComponent('../components/HomeReadiness.tsx');
 const { ReadinessGauge } = loadComponent('../components/ReadinessGauge.tsx');
 const render = (component, props) => renderToStaticMarkup(React.createElement(component, props));
 const baseProps = { score: 78, label: 'Ready', breakdown: { stress: 80, energy: 70, sleep: 76, fatigue: 70, load: 0 }, painScore: 30 };
+
+test('metrics display at most one decimal without changing the numeric value', () => {
+  const { formatDisplayNumber } = loadComponent('../lib/format-display-number.ts');
+  assert.equal(formatDisplayNumber(511.6666666666667), '511.7');
+  assert.equal(formatDisplayNumber(511), '511');
+  assert.equal(formatDisplayNumber('—'), '—');
+  const markup = render(HomeReadiness, { ...baseProps, score: 78.6666666666667 });
+  assert.match(markup, /Readiness score: 78\.7 out of 100/);
+  assert.match(markup, />78\.7<\/text>/);
+});
 
 test('zero load renders its background arc without coloured endpoint dots', () => {
   const markup = render(HomeReadiness, baseProps);

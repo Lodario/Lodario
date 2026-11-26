@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import { useEffect, useId, useState } from 'react';
 import { addDays, format, isSameDay, startOfWeek } from 'date-fns';
 import { ChevronDown, Clock3, Dumbbell, Pencil, Plus } from 'lucide-react';
@@ -69,7 +70,7 @@ function AgendaEvent({ item, now, onEditEvent }: { item: PlayerOccurrence; now: 
         {target && <PlayerRsvpControl target={target} compact collapseAnswered />}
       </div>
       <div id={id} hidden={!open} className="agenda-event-details">
-        <p className="agenda-event-meta">{customEventTypes.find(type => type.id === item.eventTypeId)?.name || item.sessionType} · {item.duration} min{item.anticipatedIntensity ? ` · ${item.anticipatedIntensity} intensity` : ''}</p>
+        <p className="agenda-event-meta">{customEventTypes.find(type => type.id === item.eventTypeId)?.name || item.sessionType} · {formatDisplayNumber(item.duration)} min{item.anticipatedIntensity ? ` · ${item.anticipatedIntensity} intensity` : ''}</p>
         {item.description && <p className="agenda-event-description">{item.description}</p>}
         <div className="agenda-event-actions">
           <button type="button" onClick={() => onEditEvent(item.event, item.isRecurringInstance, item.date)}><Pencil size={14} />{isCoachManagedCalendarConfig(item.event.recurrenceConfig) ? 'Event details' : 'Edit event'}</button>

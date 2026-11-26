@@ -2,10 +2,9 @@
 
 import { defaultCoachEventTypes } from '@/lib/coach/calendarAppearance';
 import { parseISO } from 'date-fns';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Plus, Pencil, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, ClipboardCheck, Plus, Pencil, Trash2 } from 'lucide-react';
 import { CoachAttendanceModal } from '@/components/coach/attendance/CoachAttendanceModal';
-import { FloatingAttendanceButton } from '@/components/coach/attendance/FloatingAttendanceButton';
 import { TeamAveragesPanel } from '@/components/coach/calendar/TeamAveragesPanel';
 import { TeamCalendar } from '@/components/coach/calendar/TeamCalendar';
 import type {
@@ -156,11 +155,6 @@ export function CoachCalendarPage() {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
-  const [floatingAttendance, setFloatingAttendance] = useState<{
-    target: AttendanceEventTarget;
-    x: number;
-    y: number;
-  } | null>(null);
   const [attendanceModalTarget, setAttendanceModalTarget] = useState<AttendanceEventTarget | null>(null);
   const playerOptions = useMemo<TeamPlayerOption[]>(
     () => players.map((dataset) => ({ id: dataset.player.id, name: dataset.player.name })),
@@ -170,6 +164,9 @@ export function CoachCalendarPage() {
     () => teamData.items.find((item) => item.id === selectedItemId) ?? null,
     [teamData.items, selectedItemId]
   );
+  const selectedAttendanceTarget = selectedItem
+    ? getCoachAttendanceTargetFromTeamItem(selectedItem, selectedInstanceDate ?? selectedItem.date)
+    : null;
   const [form, setForm] = useState<CalendarFormState>(() => createDefaultForm([]));
   const [newTypeName, setNewTypeName] = useState('');
   const [newTypeColor, setNewTypeColor] = useState('#845ef7');
@@ -205,7 +202,6 @@ export function CoachCalendarPage() {
   );
 
   useEffect(() => {
-    setFloatingAttendance(null);
     setAttendanceModalTarget(null);
   }, [selectedTeam.id]);
 
@@ -312,38 +308,21 @@ export function CoachCalendarPage() {
   const resetForm = () => {
     setSelectedItemId(null);
     setSelectedInstanceDate(undefined);
-    setFloatingAttendance(null);
     setSaveError(null);
     setSaveSuccess(null);
     setForm(createDefaultForm(playerOptions));
   };
 
-  const closeFloatingAttendance = useCallback(() => {
-    setFloatingAttendance(null);
-  }, []);
-
-  const handleSelectItem = (item: TeamCalendarItem, instanceDate: string, click?: { x: number; y: number }) => {
+  const handleSelectItem = (item: TeamCalendarItem, instanceDate: string) => {
     setSelectedItemId(item.id);
     setSelectedInstanceDate(instanceDate);
     setSaveError(null);
     setSaveSuccess(null);
-
-    const attendanceTarget = getCoachAttendanceTargetFromTeamItem(item, instanceDate);
-    if (attendanceTarget && click) {
-      setFloatingAttendance({
-        target: attendanceTarget,
-        x: click.x,
-        y: click.y,
-      });
-    } else {
-      setFloatingAttendance(null);
-    }
   };
 
   const handleSelectSlot = (date: string, hour: number) => {
     setSelectedItemId(null);
     setSelectedInstanceDate(undefined);
-    setFloatingAttendance(null);
     setSaveError(null);
     setSaveSuccess(null);
     setForm((previous) => ({
@@ -479,7 +458,6 @@ export function CoachCalendarPage() {
     setIsSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
-    setFloatingAttendance(null);
 
     if (existingEventIds.length > 0) {
       const { error: deleteError } = await supabase
@@ -537,7 +515,6 @@ export function CoachCalendarPage() {
     setIsSaving(true);
     setSaveError(null);
     setSaveSuccess(null);
-    setFloatingAttendance(null);
 
     const attendanceTarget = selectedInstanceDate
       ? getCoachAttendanceTargetFromTeamItem(selectedItem, selectedInstanceDate)
@@ -659,12 +636,19 @@ export function CoachCalendarPage() {
           <TeamAveragesPanel metrics={teamData.averages} />
         </div>
         <TeamCalendar
+          defaultOpeningHour={9}
           items={teamData.items}
           eventTypeColors={eventTypeColors}
           selectedItemId={selectedItemId}
           onSelectItem={handleSelectItem}
+          attendanceAction={{
+            isAvailable: (item, date) => Boolean(getCoachAttendanceTargetFromTeamItem(item, date)),
+            onOpen: (item, date) => {
+              const target = getCoachAttendanceTargetFromTeamItem(item, date);
+              if (target) setAttendanceModalTarget(target);
+            },
+          }}
           onSelectEmptySlot={handleSelectSlot}
-          onCalendarViewportChange={closeFloatingAttendance}
           className="xl:self-start"
           style={desktopScheduleHeight && teamData.averages.length > 0 ? { height: `${desktopScheduleHeight}px` } : undefined}
         />
@@ -682,6 +666,12 @@ export function CoachCalendarPage() {
                 Draft
               </span>
             ) : null}
+            {selectedAttendanceTarget && (
+              <button type="button" onClick={() => setAttendanceModalTarget(selectedAttendanceTarget)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(var(--accent-primary-rgb),0.38)] px-2.5 py-1.5 text-xs font-semibold text-[var(--accent-primary)]">
+                <ClipboardCheck size={14} />Attendance
+              </button>
+            )}
           </div>
 
           <div className="space-y-4">
@@ -1093,18 +1083,6 @@ export function CoachCalendarPage() {
           </div>
         </section>
       </div>
-
-      {floatingAttendance ? (
-        <FloatingAttendanceButton
-          x={floatingAttendance.x}
-          y={floatingAttendance.y}
-          onClose={closeFloatingAttendance}
-          onOpen={() => {
-            setAttendanceModalTarget(floatingAttendance.target);
-            setFloatingAttendance(null);
-          }}
-        />
-      ) : null}
 
       {attendanceModalTarget ? (
         <CoachAttendanceModal

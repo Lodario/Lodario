@@ -1,3 +1,4 @@
+import { formatDisplayNumber } from '@/lib/format-display-number';
 import type { PlayerWellnessMetrics } from '@/components/coach/players/types';
 
 interface WellnessMetricsPanelProps {
@@ -36,7 +37,7 @@ export function WellnessMetricsPanel({ metrics }: WellnessMetricsPanelProps) {
             <div className="mb-1.5 flex items-center justify-between gap-3">
               <p className="text-sm text-gray-200">{metric.label}</p>
               <span className="rounded-md border border-[rgba(var(--design-neutral-rgb,255,255,255),0.14)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.06)] px-2 py-0.5 text-xs font-semibold text-white">
-                {metric.value}
+                {formatDisplayNumber(metric.value)}
               </span>
             </div>
             <div className="h-2 rounded-full bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">

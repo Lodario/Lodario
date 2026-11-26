@@ -1,37 +1,37 @@
-# App changes: short test checklist
+# Lodario app walkthrough
 
-Preview: http://127.0.0.1:3010/
+Use the [local preview](http://127.0.0.1:3010/), a fresh player test email you can open, and an existing coach test account with a team invite code. The preview uses the configured backend, so use a test team for anything you publish. Keep the player and coach in separate browser profiles so you can switch between them without losing either session.
 
-Use your testing account: the preview uses the existing backend, so saves affect that account.
+Follow the steps in order. For the team calendar check, start with a test team that has an existing player and at least one upcoming published team event. You’ll join that team, verify the existing event appears, then publish a second session for the new player to RSVP to and log.
 
-## Sign-up and sign-in routes
+1. **Start at the preview and follow both entry links.** Click **Log in** and check that the usual sign-in form opens at `/sign-in`. Go back, click **Sign Up**, and check that the new welcome screen opens at `/player-signup`. Click **Get started**, choose **Player**, then choose **I have an invite** and enter the test team code.
 
-- [ ] Log in opens `/sign-in`; Sign Up/Get started opens the new flow at `/player-signup`.
-- [ ] Signing in reaches the correct app: Player `/app`, Coach `/coach/dashboard`.
-- [ ] An incomplete player account resumes setup; completed accounts reach Home.
+2. **Set and revise the date of birth before creating the account.** Enter the date of birth and country of residence for an adult test player. Continue to the account screen, then use the back arrow. Confirm both values are still there. Change the date to a different adult date and continue. Keep that final date handy so you can check it in the player’s profile later.
 
-## Onboarding
+3. **Create and verify the player account.** Enter the test email and password, complete the required confirmations, choose an email preference, and click **Create Account**. Retrieve the six-digit code and click **Verify email**. Continue through any required consent screens. On **Goals**, select a couple of goals, click **Connect team**, and check that the correct team name appears.
 
-- [ ] Go through the new flow, including email-code verification, profile, goals and optional team code.
-- [ ] Save the first wellness check-in and review the readiness/recommendation result.
-- [ ] Add or skip the optional weekly schedule, then finish at player Home.
-- [ ] Leave setup partway through, sign in again, and check that your own progress resumes correctly.
+4. **Leave setup midway and come back.** Continue through measurements and positions, then reach the sleep screen. Open [Sign in](http://127.0.0.1:3010/sign-in) and sign in again as the same player. Check that you return to unfinished setup around the point you left and that the earlier choices and team connection are available. Continue from there.
 
-## Player app changes
+5. **Save the first check-in and finish onboarding.** Enter sleep times that cross midnight (for example, 23:00–07:00) and check the duration. Set sleep quality, energy, fatigue, and stress. Add mild test pain with a short description so there’s an entry to reuse later. Open the result, review the readiness score and recommendation, and save it. Close the congratulations screen. With an active team connection, you should go straight to notifications and then to **Home** at `/app`. A player signing up independently should still get the manual training and match schedule step.
 
-- [ ] Review the new appearance, account/profile screen, bottom navigation and swiping between pages.
-- [ ] Change profile/training settings, leave and reopen: the final edits are saved.
-- [ ] Log training with the eight activity types. Upper body, Core and Lower body controls must stay hidden.
-- [ ] Select a calendar session, save it, then edit/delete it. The correct event/date is linked without duplicates.
-- [ ] Check the previous-pain shortcut and wellness/sleep controls.
-- [ ] Try Agenda and Week views, event details and changing RSVP responses.
+6. **Follow the new player navigation into Account.** Use the bottom tabs to visit **Home**, **Log**, **Calendar**, and **Analytics**. On a touch screen, swipe sideways between tabs and scroll vertically within a page. From Calendar, open **Account** and expand **Personal information**. Check that the final date from step 2 and the calculated age are shown and that the saved date is locked. You’ll use the correction form at the end of the walkthrough.
 
-## Coach app changes
+7. **Make profile changes and check the team schedule.** Change the display name and a measurement, then update **Training resources**, **Weekly availability**, **Developmental priorities**, and **Positions**. Change the email preference. Close Account with **X** and check that you return to Calendar. Reopen Account after a refresh and confirm the latest choices persisted. Use **Agenda** and **Week** to find the event the coach published before you joined. Refresh and check that it appears only once. Add one personal calendar event to compare with the coach’s event later.
 
-- [ ] Review the latest coach design across the pages you use; switch Light/Dark in Settings and refresh.
-- [ ] Check player/team calendar colours and the different appearance of player-created events.
-- [ ] Save a draft, reopen/review it and publish it; check the result in the player's calendar.
-- [ ] Try Sessions only in team/player analytics and change the history range.
-- [ ] Confirm the player logs/profile changes appear correctly in coach views.
+8. **Open the coach app in the other browser profile.** From the usual sign-in form, sign in as the test coach and confirm it opens `/coach/dashboard`. In **Settings**, switch between **Light** and **Dark**. Refresh to check the theme is remembered, then look at Dashboard, Players, Calendar, and Analytics in the theme you prefer. Check that text, cards, event colours, and chart points are easy to read.
 
-For anything that feels wrong, note **which screen, what happened, and what you wanted instead**. A screenshot is useful.
+9. **Create the session the player will log.** In the coach Calendar, create a team training event with a distinctive name, such as “Walkthrough Team Training.” Use a time that is in progress or starts within the next hour so you can RSVP and log it right away. Click **Save as Draft**. Confirm the coach sees the draft with a dashed outline. In the player’s calendar, refresh and check that the draft is still absent. Return to the coach, reopen the draft, and click **Publish Draft**.
+
+10. **Go back to the player and respond to the published session.** Refresh Calendar. Find the session in **Agenda** and **Week** and open its details. Check the name, time, colour, and date. Set your RSVP to **Not going**, then change it to **Going**. Reopen the event or refresh and check that the latest answer is still there.
+
+11. **Log the session from Calendar.** Use **Log session** for that occurrence, or use **Select event** in the training form to pick it. Before saving, open **Event type** and check for all eight choices. **Solo training, Partner training, Team training, Match, Cardio, Gym, HIIT/Plyos, and Injury-prevention**. Tap each of the last four and confirm **Upper body**, **Core**, and **Lower body** never appear. Reselect the team session in **Select event** and check the event name, date, and **Team training** type.
+
+12. **Reuse the pain entry and check the saved log.** In the training form, turn on **Still feeling pain** and check that the earlier score and description are carried over. Toggle it off and back on, then save training with a duration and effort. Back in **Log**, check that there’s one entry on the session date. Edit its duration and confirm the updated entry stays linked to the same session. If you try to log the same occurrence again, check that it does not create a second entry.
+
+13. **Give the coach something to compare.** In **Log**, reopen today’s wellness entry and change sleep quality on a narrow screen. Save and confirm the new value sticks. On another date in the same analytics range with no published team session, save a standalone training log. Open player **Analytics** and confirm you can see the new data and change the history range.
+
+14. **See the same activity from the coach side.** Open the player in **Players**. Check the updated name, wellness and training entries, and the player’s calendar. Compare a player-created schedule event with a coach event. The player-created event should have a person icon, lighter fill, and a coloured border. In team and player analytics, compare **Sessions only** off and on for a range covering both log dates. The published team session date should remain and the standalone log date should drop out. Change the history range and reopen the view to check it’s remembered.
+
+15. **Delete the linked log and verify where a returning player lands.** Back in the player app, open the team session log’s menu and select **Delete**. Cancel once and confirm the log remains, then confirm the deletion. The training log should disappear while the calendar session stays. Sign out through Account and sign back in. This time the completed account should go straight to **Home** at `/app`.
+
+16. **Finish with the saved date-of-birth correction.** Open **Account → Guardians & privacy → Correct date of birth**. Enter the corrected test date and a reason, for example “Test account walkthrough: correcting the day entered at signup.” Use **Request correction** only if you intend to send a real support request from the test account. If you submit it, look for a request reference and review status. If the email fails after the request saves, check that the notification retry is offered. Reopen **Personal information** and confirm the old date is still shown while the request is pending. After support approves the request, reopen the profile to verify the corrected date and age.

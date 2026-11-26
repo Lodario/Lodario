@@ -99,10 +99,12 @@ export async function savePlayerSignupProfile(patch: Partial<UserProfile>) {
 
 export async function loadPlayerSignupData() {
   const user = await requirePlayerSignupAccess();
-  const [profile, wellnessLogs, trainingLogs, calendarEvents, injuries] = await Promise.all([
-    StorageService.getProfile(),StorageService.getWellnessLogs(),StorageService.getTrainingLogs(),StorageService.getCalendarEvents(),StorageService.getInjuries(),
+  const [profile, wellnessLogs, trainingLogs, calendarEvents, injuries, membership] = await Promise.all([
+    StorageService.getProfile(),StorageService.getWellnessLogs(),StorageService.getTrainingLogs(),StorageService.getCalendarEvents({syncTeamCalendar:true}),StorageService.getInjuries(),
+    supabase.from('team_memberships').select('team_id').eq('user_id',user.id).eq('role','player').eq('status','active').limit(1).maybeSingle(),
   ]);
+  if(membership.error) throw new Error('Your team connection could not be checked. Please try again.');
   const current=await supabase.auth.getUser();
   if(current.error||current.data.user?.id!==user.id) throw new Error('Your account changed. Please reload setup.');
-  return {userId:user.id,profile,wellnessLogs,trainingLogs,calendarEvents,injuries};
+  return {userId:user.id,profile,wellnessLogs,trainingLogs,calendarEvents,injuries,activeTeamId:membership.data?.team_id ?? null};
 }

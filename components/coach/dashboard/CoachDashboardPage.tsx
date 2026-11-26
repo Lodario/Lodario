@@ -1,10 +1,12 @@
 'use client';
 
 import { useData } from '@/lib/DataContext';
+import { useAuth } from '@/lib/AuthContext';
 import { getCoachEventTypeColors } from '@/lib/coach/calendarAppearance';
+import { resolveCalendarOccurrence } from '@/lib/calendar/events';
 import Link from 'next/link';
 import { type MouseEvent, useCallback, useEffect, useMemo, useState } from 'react';
-import { format, parseISO } from 'date-fns';
+import { addDays, format, isValid, parseISO } from 'date-fns';
 import {
   ArrowUpRight,
   ChevronRight,
@@ -13,8 +15,8 @@ import {
 } from 'lucide-react';
 import { CoachAttendanceModal } from '@/components/coach/attendance/CoachAttendanceModal';
 import { AppLoadingScreen } from '@/components/AppLoadingScreen';
-import { FloatingAttendanceButton } from '@/components/coach/attendance/FloatingAttendanceButton';
 import { TeamCalendar } from '@/components/coach/calendar/TeamCalendar';
+import { DashboardUpdates } from '@/components/coach/dashboard/DashboardUpdates';
 import type { TeamCalendarItem } from '@/components/coach/calendar/types';
 import {
   type AttendanceEventTarget,
@@ -42,21 +44,62 @@ interface TeamCardData {
 }
 
 interface UpcomingActivity {
-  id: string;
+  readKey: string;
   teamId: string;
   title: string;
   type: string;
   startsAt: string;
+  instanceDate: string;
   item: TeamCalendarItem;
 }
 
 interface DashboardAlert {
   id: string;
+  readKey: string;
   teamName: string;
   message: string;
   metaItems?: string[];
   toneClass: string;
   sortKey: number;
+}
+
+function getUpcomingActivities(items: TeamCalendarItem[], now: Date): UpcomingActivity[] {
+  const today = format(now, 'yyyy-MM-dd');
+  const activities: UpcomingActivity[] = [];
+  for (const item of items) {
+    if (item.isDraft) continue;
+    const recurring = Boolean(item.recurrence && item.recurrence !== 'none');
+    const firstDate = item.startDate ?? item.date;
+    let date = parseISO((recurring || item.kind === 'task') && firstDate < today ? today : firstDate);
+    if (!isValid(date)) continue;
+
+    // A monthly series can go a full month between dates. Each exclusion can postpone it by another cycle.
+    const attempts = (recurring ? 32 : 1) * (1 + (item.excludedDates?.length ?? 0)) + (item.kind === 'task' ? 1 : 0);
+    const lastDate = recurring ? item.recurrenceEndDate : item.endDate ?? item.date;
+    for (let i = 0; i < attempts; i++, date = addDays(date, 1)) {
+      const instanceDate = format(date, 'yyyy-MM-dd');
+      if (lastDate && instanceDate > lastDate) break;
+      const occurrence = resolveCalendarOccurrence({ ...item, eventTypeId: item.eventTypeId ?? item.type }, instanceDate);
+      if (!occurrence) continue;
+      const startsAt = `${instanceDate}T${occurrence.startTime}:00`;
+      const start = parseISO(startsAt);
+      const endDate = !recurring && item.kind !== 'task' ? lastDate ?? instanceDate : instanceDate;
+      let end = parseISO(`${endDate}T${occurrence.endTime}:00`);
+      if (end < start) end = addDays(end, 1);
+      if (end < now) continue;
+      activities.push({
+        item,
+        readKey: `${item.teamId}:${item.id}:${startsAt}`,
+        teamId: item.teamId,
+        title: occurrence.title,
+        type: item.type,
+        startsAt,
+        instanceDate,
+      });
+      break;
+    }
+  }
+  return activities.sort((first, second) => first.startsAt.localeCompare(second.startsAt));
 }
 
 const stableStatusBadge: TeamStatusBadge = {
@@ -88,13 +131,11 @@ function stringArraysMatch(first: string[], second: string[]): boolean {
 
 export function CoachDashboardPage() {
   const { customEventTypes } = useData();
+  const { user } = useAuth();
+  const todayKey = format(new Date(), 'yyyy-MM-dd');
+  const readStoragePrefix = `lodario:coach-dashboard:seen:${user?.id ?? 'guest'}`;
   const eventTypeColors = useMemo(() => getCoachEventTypeColors(customEventTypes), [customEventTypes]);
   const { teams, selectedTeam, selectedTeamId, setSelectedTeamId } = useCoachTeam();
-  const [floatingAttendance, setFloatingAttendance] = useState<{
-    target: AttendanceEventTarget;
-    x: number;
-    y: number;
-  } | null>(null);
   const [attendanceModalTarget, setAttendanceModalTarget] = useState<AttendanceEventTarget | null>(null);
   const teamIds = useMemo(() => teams.map((team) => team.id), [teams]);
   const { averagesByTeamId: profileAveragesByTeamId, isLoading: isLoadingPlayerCounts, error: playerCountError } = useCoachTeamProfileAverages(teamIds);
@@ -157,39 +198,16 @@ export function CoachDashboardPage() {
     return new Map(teams.map((team) => [team.id, team.name]));
   }, [teams]);
 
-  const upcomingActivities = useMemo<UpcomingActivity[]>(() => {
-    return allTeamsCalendarItems
-      .filter((item) => item.status === 'upcoming')
-      .slice(0, 8)
-      .map((item) => ({
-        id: item.id,
-        teamId: item.teamId,
-        title: item.title,
-        type: item.type,
-        startsAt: `${item.date}T${item.startTime}:00`,
-        item,
-      }));
-  }, [allTeamsCalendarItems]);
+  const upcomingActivities = useMemo(() => getUpcomingActivities(allTeamsCalendarItems, new Date()), [allTeamsCalendarItems]);
 
-  const closeFloatingAttendance = useCallback(() => {
-    setFloatingAttendance(null);
-  }, []);
-
-  const handleCalendarItemSelect = useCallback((item: TeamCalendarItem, instanceDate: string, click?: { x: number; y: number }) => {
-    const attendanceTarget = getCoachAttendanceTargetFromTeamItem(item, instanceDate);
-    if (attendanceTarget && click) {
-      setFloatingAttendance({
-        target: attendanceTarget,
-        x: click.x,
-        y: click.y,
-      });
-    } else {
-      setFloatingAttendance(null);
-    }
-  }, []);
+  const openAttendance = (item: TeamCalendarItem, instanceDate: string) => {
+    const target = getCoachAttendanceTargetFromTeamItem(item, instanceDate);
+    if (target) setAttendanceModalTarget(target);
+  };
 
   const recentAlerts = useMemo<DashboardAlert[]>(() => {
     const alerts: DashboardAlert[] = [];
+    const todaySortKey = parseISO(todayKey).getTime();
 
     injuryAlerts.forEach((injuryAlert) => {
       const statusLabel =
@@ -206,6 +224,7 @@ export function CoachDashboardPage() {
               : 'Recovering injury';
       alerts.push({
         id: `${injuryAlert.id}-injury`,
+        readKey: `${injuryAlert.teamId}:${injuryAlert.id}-injury`,
         teamName: teamNameById.get(injuryAlert.teamId) ?? 'Unknown Team',
         message: `${statusLabel}: ${injuryAlert.playerName} - ${injuryAlert.description}`,
         metaItems: [
@@ -219,30 +238,32 @@ export function CoachDashboardPage() {
 
     teamCards.forEach((team) => {
       if (team.averageReadiness != null && team.averageReadiness < 70) {
+        const readiness = Math.round(team.averageReadiness);
         alerts.push({
           id: `${team.id}-readiness`,
+          readKey: `${team.id}-readiness:${todayKey}:${readiness}`,
           teamName: team.name,
-          message: `Low readiness average (${Math.round(team.averageReadiness)}%).`,
+          message: `Low readiness average (${readiness}%).`,
           toneClass: 'text-[var(--status-red)]',
-          sortKey: Number.MAX_SAFE_INTEGER - 1,
+          sortKey: todaySortKey,
         });
       }
 
       if (team.averageLoad != null && team.averageLoad > 700) {
+        const load = Math.round(team.averageLoad);
         alerts.push({
           id: `${team.id}-load`,
+          readKey: `${team.id}-load:${todayKey}:${load}`,
           teamName: team.name,
-          message: `High seven-day training load (${Math.round(team.averageLoad)}).`,
+          message: `High seven-day training load (${load}).`,
           toneClass: 'text-[var(--status-orange)]',
-          sortKey: Number.MAX_SAFE_INTEGER - 2,
+          sortKey: todaySortKey,
         });
       }
     });
 
-    return alerts
-      .sort((first, second) => second.sortKey - first.sortKey)
-      .slice(0, 8);
-  }, [injuryAlerts, teamCards, teamNameById]);
+    return alerts.sort((first, second) => second.sortKey - first.sortKey);
+  }, [injuryAlerts, teamCards, teamNameById, todayKey]);
 
   const visibleRecentAlerts = useMemo(() => {
     const dismissedIds = new Set(dismissedAlertIds);
@@ -403,10 +424,13 @@ export function CoachDashboardPage() {
               No upcoming activities.
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {upcomingActivities.map((activity) => (
+            <DashboardUpdates
+              key={readStoragePrefix}
+              items={upcomingActivities}
+              label="upcoming activities"
+              storageKey={`${readStoragePrefix}:activities`}
+              renderItem={activity => (
                 <article
-                  key={activity.id}
                   className="rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3"
                 >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -421,13 +445,10 @@ export function CoachDashboardPage() {
                       <span className="rounded-full border border-[rgba(var(--accent-secondary-rgb),0.35)] bg-[rgba(var(--accent-secondary-rgb),0.12)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--accent-secondary)]">
                         {activity.type}
                       </span>
-                      {getCoachAttendanceTargetFromTeamItem(activity.item, activity.item.date) ? (
+                      {getCoachAttendanceTargetFromTeamItem(activity.item, activity.instanceDate) ? (
                         <button
                           type="button"
-                          onClick={() => {
-                            const target = getCoachAttendanceTargetFromTeamItem(activity.item, activity.item.date);
-                            if (target) setAttendanceModalTarget(target);
-                          }}
+                          onClick={() => openAttendance(activity.item, activity.instanceDate)}
                           className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(var(--accent-primary-rgb),0.38)] bg-[rgba(var(--accent-primary-rgb),0.12)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--accent-primary)] transition-colors hover:bg-[rgba(var(--accent-primary-rgb),0.18)]"
                         >
                           <ClipboardCheck size={12} />
@@ -437,8 +458,8 @@ export function CoachDashboardPage() {
                     </div>
                   </div>
                 </article>
-              ))}
-            </div>
+              )}
+            />
           )}
         </section>
 
@@ -453,10 +474,13 @@ export function CoachDashboardPage() {
               No recent alerts.
             </div>
           ) : (
-            <div className="space-y-2.5">
-              {visibleRecentAlerts.map((alert) => (
+            <DashboardUpdates
+              key={readStoragePrefix}
+              items={visibleRecentAlerts}
+              label="recent alerts"
+              storageKey={`${readStoragePrefix}:alerts`}
+              renderItem={alert => (
                 <article
-                  key={alert.id}
                   className="dashboard-alert-item relative rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-3.5 py-3 pr-10"
                 >
                   <button
@@ -484,8 +508,8 @@ export function CoachDashboardPage() {
                     ) : null}
                   </div>
                 </article>
-              ))}
-            </div>
+              )}
+            />
           )}
         </section>
       </div>
@@ -505,25 +529,15 @@ export function CoachDashboardPage() {
         </div>
 
         <TeamCalendar
+          attendanceAction={{
+            isAvailable: (item, date) => Boolean(getCoachAttendanceTargetFromTeamItem(item, date)),
+            onOpen: openAttendance,
+          }}
           eventTypeColors={eventTypeColors}
           items={allTeamsCalendarItems}
           className="min-h-[560px] xl:h-[760px]"
-          onSelectItem={handleCalendarItemSelect}
-          onCalendarViewportChange={closeFloatingAttendance}
         />
       </section>
-
-      {floatingAttendance ? (
-        <FloatingAttendanceButton
-          x={floatingAttendance.x}
-          y={floatingAttendance.y}
-          onClose={closeFloatingAttendance}
-          onOpen={() => {
-            setAttendanceModalTarget(floatingAttendance.target);
-            setFloatingAttendance(null);
-          }}
-        />
-      ) : null}
 
       {attendanceModalTarget ? (
         <CoachAttendanceModal

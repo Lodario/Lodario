@@ -1,11 +1,12 @@
-import { CALENDAR_HOURS as hours, getCalendarInitialHour } from '@/lib/calendar/schedule';
+import { CALENDAR_HOURS as hours, getCoachWeekInitialHour } from '@/lib/calendar/schedule';
 import { useCalendarViewport } from '@/hooks/useCalendarViewport';
 import { getCoachCalendarEventColor, getCoachPlayerEventAppearance } from '@/lib/coach/calendarAppearance';
-import { addDays, addWeeks, format, isSameDay, startOfWeek, subDays, subWeeks } from 'date-fns';
-import { ChevronLeft, ChevronRight, Pencil, UserRound, X } from 'lucide-react';
-import { useEffect, useMemo, useRef } from 'react';
+import { addDays, addWeeks, format, isSameDay, startOfWeek, subWeeks } from 'date-fns';
+import { ChevronLeft, ChevronRight, ClipboardCheck, Pencil, UserRound, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
 import type { PlayerCalendarEvent } from '@/components/coach/players/types';
 import { resolveCalendarOccurrence } from '@/lib/calendar/events';
+import { CoachCalendarAgenda } from '@/components/coach/calendar/CoachCalendarAgenda';
 import { usePersistedState } from '@/lib/usePersistedState';
 
 interface PlayerCalendarProps {
@@ -13,6 +14,10 @@ interface PlayerCalendarProps {
   eventTypeColors?: Record<string, string>;
   className?: string;
   onEditEvent?: (occurrence: SelectedOccurrence) => void;
+  attendanceAction?: {
+    isAvailable: (occurrence: SelectedOccurrence) => boolean;
+    onOpen: (occurrence: SelectedOccurrence) => void;
+  };
 }
 
 interface ParsedEvent extends PlayerCalendarEvent {
@@ -21,6 +26,8 @@ interface ParsedEvent extends PlayerCalendarEvent {
   renderedTitle: string;
   renderedDescription?: string;
   renderedEventTypeId: string;
+  renderedStartTime: string;
+  renderedEndTime: string;
   startHour: number;
   startMinute: number;
   endHour: number;
@@ -165,6 +172,8 @@ function parseDayEvents(events: PlayerCalendarEvent[], dateString: string): Pars
       renderedTitle: occurrence.title,
       renderedDescription: occurrence.description,
       renderedEventTypeId: occurrence.eventTypeId,
+      renderedStartTime: occurrence.startTime,
+      renderedEndTime: occurrence.endTime,
       startHour: Math.floor(startTotal / 60),
       startMinute: startTotal % 60,
       endHour: Math.floor(endTotal / 60),
@@ -187,10 +196,12 @@ export function PlayerEventDetailsModal({
   occurrence,
   onClose,
   onEdit,
+  onViewAttendance,
 }: {
   occurrence: SelectedOccurrence;
   onClose: () => void;
   onEdit?: (occurrence: SelectedOccurrence) => void;
+  onViewAttendance?: () => void;
 }) {
   const event = occurrence.event;
   const canEdit = event.coachManaged === true && Boolean(onEdit);
@@ -201,6 +212,12 @@ export function PlayerEventDetailsModal({
         <div className="flex items-center justify-between border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] px-4 py-3">
           <h3 className="text-sm font-semibold text-white">{event.isDraft ? 'Draft Event Details' : 'Event Details'}</h3>
           <div className="flex items-center gap-2">
+            {onViewAttendance && (
+              <button type="button" onClick={onViewAttendance}
+                className="inline-flex items-center gap-1 rounded-full border border-[rgba(var(--accent-primary-rgb),0.38)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-primary)]">
+                <ClipboardCheck size={14} />Attendance
+              </button>
+            )}
             {canEdit ? (
               <button
                 type="button"
@@ -274,138 +291,16 @@ export function PlayerEventDetailsModal({
   );
 }
 
-function DaySchedule({
-  date,
-  events,
-  onSelectOccurrence,
-  eventTypeColors,
-}: {
-  date: Date;
-  events: PlayerCalendarEvent[];
-  onSelectOccurrence: (occurrence: SelectedOccurrence, click: { x: number; y: number }) => void;
-  eventTypeColors: Record<string, string>;
-}) {
-  const dateKey = format(date, 'yyyy-MM-dd');
-  const dayEvents = useMemo(() => parseDayEvents(events, dateKey), [dateKey, events]);
-  const layout = useMemo(() => computeOverlapGroups(dayEvents, 4), [dayEvents]);
-  const initialHour = getCalendarInitialHour(dayEvents);
-  const scheduleRef = useCalendarViewport(dateKey, initialHour);
-
-  return (
-    <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
-      <div className="border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)] px-4 py-2">
-        <p className="text-xs uppercase tracking-wide text-gray-400">Day View</p>
-        <p className="text-sm font-semibold text-white">{format(date, 'EEEE, MMM d')}</p>
-      </div>
-
-      {dayEvents.length === 0 ? (
-        <p className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2 rounded-lg border border-[rgba(var(--design-neutral-rgb,255,255,255),0.1)] bg-[rgba(var(--surface-shell-rgb),0.92)] px-3 py-2 text-center text-xs text-gray-300 shadow-lg">
-          No activities scheduled for this day.
-        </p>
-      ) : null}
-
-      <div ref={scheduleRef} className="min-h-0 flex-1 quiet-scroll overflow-y-auto" style={{ maxHeight: `min(60vh, ${(24 - initialHour) * 44}px)` }}>
-        {hours.map((hour) => {
-          const eventsHere = dayEvents.filter((event) =>
-            getHourCellCoverage(hour, event.startHour, event.startMinute, event.endHour, event.endMinute)
-          );
-          const startsHere = dayEvents.filter((event) => event.startHour === hour);
-          return (
-            <div key={hour} data-hour={hour} className="flex min-h-[44px] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.05)]">
-              <div className="w-12 shrink-0 pr-2 pt-1 text-right text-[10px] font-medium text-gray-500">
-                {formatHourLabel(hour)}
-              </div>
-              <div className="relative flex-1 border-l border-[rgba(var(--design-neutral-rgb,255,255,255),0.06)]">
-                {eventsHere.map((event) => {
-                  const coverage = getHourCellCoverage(hour, event.startHour, event.startMinute, event.endHour, event.endMinute);
-                  if (!coverage) return null;
-                  const eventLayout = layout.get(event.layoutId);
-                  const column = eventLayout?.column ?? 0;
-                  const totalColumns = eventLayout?.totalColumns ?? 1;
-                  const slotWidth = 100 / totalColumns;
-
-                  return (
-                    <div
-                      key={`${event.layoutId}-${hour}`}
-                      className={`absolute cursor-pointer rounded-r ${event.isDraft ? 'opacity-75' : 'opacity-100'}`}
-                      style={{
-                        ...getCoachPlayerEventAppearance(event, hour, getCoachCalendarEventColor(event.type, event.renderedEventTypeId, eventTypeColors)),
-                        top: `${coverage.top * 100}%`,
-                        height: `${coverage.height * 100}%`,
-                        left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
-                        width: totalColumns > 1 ? `${slotWidth}%` : '100%',
-                      }}
-                      onClick={(clickEvent) =>
-                        onSelectOccurrence({
-                          event,
-                          instanceDate: event.instanceDate,
-                          title: event.renderedTitle,
-                          description: event.renderedDescription,
-                          eventTypeId: event.renderedEventTypeId,
-                          startTime: `${String(event.startHour).padStart(2, '0')}:${String(event.startMinute).padStart(2, '0')}`,
-                          endTime: `${String(event.endHour).padStart(2, '0')}:${String(event.endMinute).padStart(2, '0')}`,
-                        }, { x: clickEvent.clientX, y: clickEvent.clientY })
-                      }
-                    />
-                  );
-                })}
-
-                {startsHere.map((event) => {
-                  const coverage = getHourCellCoverage(hour, event.startHour, event.startMinute, event.endHour, event.endMinute);
-                  if (!coverage) return null;
-                  const eventLayout = layout.get(event.layoutId);
-                  const column = eventLayout?.column ?? 0;
-                  const totalColumns = eventLayout?.totalColumns ?? 1;
-                  const slotWidth = 100 / totalColumns;
-
-                  return (
-                    <button
-                      key={`${event.layoutId}-label`}
-                      type="button"
-                      className="absolute z-10 flex items-center gap-1 px-1.5 text-left text-[10px] font-semibold text-white"
-                      style={{
-                        top: `${coverage.top * 100}%`,
-                        left: totalColumns > 1 ? `${column * slotWidth}%` : '0',
-                        width: totalColumns > 1 ? `${slotWidth}%` : '100%',
-                      }}
-                      onClick={(clickEvent) =>
-                        onSelectOccurrence({
-                          event,
-                          instanceDate: event.instanceDate,
-                          title: event.renderedTitle,
-                          description: event.renderedDescription,
-                          eventTypeId: event.renderedEventTypeId,
-                          startTime: `${String(event.startHour).padStart(2, '0')}:${String(event.startMinute).padStart(2, '0')}`,
-                          endTime: `${String(event.endHour).padStart(2, '0')}:${String(event.endMinute).padStart(2, '0')}`,
-                        }, { x: clickEvent.clientX, y: clickEvent.clientY })
-                      }
-                    >
-                      <span className="min-w-0 truncate">{event.renderedTitle}{event.isDraft ? ' · Draft' : ''}</span>
-                      {event.coachManaged !== true ? (
-                        <span title="Player-created session" className="ml-auto shrink-0 text-[var(--foreground)]">
-                          <UserRound size={10} aria-hidden="true" />
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function WeekSchedule({
   currentDate,
   events,
+  defaultOpeningHour,
   onSelectOccurrence,
   eventTypeColors,
 }: {
   currentDate: Date;
   events: PlayerCalendarEvent[];
+  defaultOpeningHour: 9 | 14;
   onSelectOccurrence: (occurrence: SelectedOccurrence, click: { x: number; y: number }) => void;
   eventTypeColors: Record<string, string>;
 }) {
@@ -416,14 +311,14 @@ function WeekSchedule({
     return weekDays.map((day) => parseDayEvents(events, format(day, 'yyyy-MM-dd')));
   }, [events, weekDays]);
 
-  const initialHour = getCalendarInitialHour(parsedByDay.flat());
-  const scheduleRef = useCalendarViewport(format(weekStart, 'yyyy-MM-dd'), initialHour);
+  const initialHour = getCoachWeekInitialHour(parsedByDay.flat(), defaultOpeningHour);
+  const scheduleRef = useCalendarViewport(format(weekStart, 'yyyy-MM-dd'), initialHour, true);
 
   const layoutsByDay = useMemo(() => parsedByDay.map((dayEvents) => computeOverlapGroups(dayEvents, 2)), [parsedByDay]);
 
   return (
-    <div className="hidden h-full min-h-0 md:block">
-      <div className="relative flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
+    <div className="h-full min-h-0 overflow-x-auto">
+      <div className="relative flex h-full min-h-0 min-w-[560px] flex-col overflow-hidden rounded-xl md:min-w-0 border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)]">
         <div className="flex border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.03)]">
           <div className="w-10 shrink-0" />
           <div className="grid flex-1 grid-cols-7">
@@ -449,7 +344,8 @@ function WeekSchedule({
           </p>
         ) : null}
 
-        <div ref={scheduleRef} className="min-h-0 flex-1 quiet-scroll overflow-y-auto" style={{ maxHeight: `min(60vh, ${(24 - initialHour) * 40}px)` }}>
+        <div ref={scheduleRef} className="coach-week-hours min-h-0 flex-1 quiet-scroll overflow-y-auto"
+          style={{ '--visible-calendar-hours': 24 - initialHour } as CSSProperties}>
           {hours.map((hour) => (
             <div key={hour} data-hour={hour} className="flex min-h-[40px] border-b border-[rgba(var(--design-neutral-rgb,255,255,255),0.05)]">
               <div className="w-10 shrink-0 pr-1 pt-1 text-right text-[10px] font-medium text-gray-500">
@@ -552,8 +448,9 @@ function WeekSchedule({
   );
 }
 
-export function PlayerCalendar({ events, eventTypeColors = {}, className, onEditEvent }: PlayerCalendarProps) {
-  const [view, setView] = usePersistedState<'Day' | 'Week'>('lodario:coach-player-calendar:view', 'Week');
+export function PlayerCalendar({ events, eventTypeColors = {}, className, onEditEvent, attendanceAction }: PlayerCalendarProps) {
+  const [storedView, setView] = usePersistedState<'Day' | 'Week' | 'Agenda'>('lodario:coach-player-calendar:view', 'Week');
+  const view = storedView === 'Week' ? 'Week' : 'Agenda';
   const [currentDateKey, setCurrentDateKey] = usePersistedState('lodario:coach-player-calendar:date', format(new Date(), 'yyyy-MM-dd'));
   const currentDate = useMemo(() => new Date(`${currentDateKey}T00:00:00`), [currentDateKey]);
   const [selectedOccurrenceRef, setSelectedOccurrenceRef] = usePersistedState<{ eventId: string; instanceDate: string } | null>('lodario:coach-player-calendar:open-event', null);
@@ -599,13 +496,14 @@ export function PlayerCalendar({ events, eventTypeColors = {}, className, onEdit
   };
 
   return (
-    <section className={`glass-card flex min-h-[620px] flex-col p-4 sm:p-5 ${className ?? ''}`}>
+    <section className={`glass-card flex min-h-[620px] min-w-0 flex-col p-4 sm:p-5 ${view === 'Week' ? 'coach-week-panel' : ''} ${className ?? ''}`}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.12)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.05)] p-1">
-          {(['Day', 'Week'] as const).map((mode) => (
+          {(['Agenda', 'Week'] as const).map((mode) => (
             <button
               key={mode}
               type="button"
+              aria-pressed={view === mode}
               onClick={() => setView(mode)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
                 view === mode ? 'bg-[var(--card-bg)] text-white' : 'text-gray-400 hover:text-white'
@@ -619,57 +517,71 @@ export function PlayerCalendar({ events, eventTypeColors = {}, className, onEdit
         <div className="flex items-center gap-2 rounded-full border border-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] bg-[rgba(var(--design-neutral-rgb,255,255,255),0.04)] px-2 py-1">
           <button
             type="button"
-            onClick={() => setCurrentDateKey(format(view === 'Week' ? subWeeks(currentDate, 1) : subDays(currentDate, 1), 'yyyy-MM-dd'))}
+            onClick={() => setCurrentDateKey(format(subWeeks(currentDate, 1), 'yyyy-MM-dd'))}
             className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white"
-            aria-label="Previous period"
+            aria-label="Previous week"
           >
             <ChevronLeft size={16} />
           </button>
           <p className="min-w-[148px] text-center text-xs font-semibold text-white">{viewLabel}</p>
           <button
             type="button"
-            onClick={() => setCurrentDateKey(format(view === 'Week' ? addWeeks(currentDate, 1) : addDays(currentDate, 1), 'yyyy-MM-dd'))}
+            onClick={() => setCurrentDateKey(format(addWeeks(currentDate, 1), 'yyyy-MM-dd'))}
             className="rounded-full p-1.5 text-gray-300 transition-colors hover:bg-[rgba(var(--design-neutral-rgb,255,255,255),0.08)] hover:text-white"
-            aria-label="Next period"
+            aria-label="Next week"
           >
             <ChevronRight size={16} />
           </button>
         </div>
       </div>
 
-      <div className="min-h-0 flex-1">
-        {view === 'Day' ? (
-          <DaySchedule
+      <div className="min-h-0 min-w-0 flex-1">
+        {view === 'Agenda' ? (
+          <CoachCalendarAgenda
             date={currentDate}
+            entries={parseDayEvents(events, currentDateKey).map(event => {
+              const occurrence: SelectedOccurrence = {
+                event,
+                instanceDate: event.instanceDate,
+                title: event.renderedTitle,
+                description: event.renderedDescription,
+                eventTypeId: event.renderedEventTypeId,
+                startTime: event.renderedStartTime,
+                endTime: event.renderedEndTime,
+              };
+              return {
+                id: event.layoutId,
+                ...occurrence,
+                color: getCoachCalendarEventColor(event.type, event.renderedEventTypeId, eventTypeColors),
+                isDraft: event.isDraft,
+                playerCreated: event.coachManaged !== true,
+                onOpen: () => handleSelectOccurrence(occurrence),
+                onViewAttendance: attendanceAction?.isAvailable(occurrence)
+                  ? () => attendanceAction.onOpen(occurrence)
+                  : undefined,
+              };
+            })}
+            onSelectDate={setCurrentDateKey}
+          />
+        ) : (
+          <WeekSchedule
+            currentDate={currentDate}
             events={events}
+            defaultOpeningHour={onEditEvent ? 9 : 14}
             onSelectOccurrence={handleSelectOccurrence}
             eventTypeColors={eventTypeColors}
           />
-        ) : null}
-        {view === 'Week' ? (
-          <>
-            <div className="md:hidden">
-              <DaySchedule
-                date={currentDate}
-                events={events}
-                onSelectOccurrence={handleSelectOccurrence}
-                eventTypeColors={eventTypeColors}
-              />
-            </div>
-            <WeekSchedule
-              currentDate={currentDate}
-              events={events}
-              onSelectOccurrence={handleSelectOccurrence}
-              eventTypeColors={eventTypeColors}
-            />
-          </>
-        ) : null}
+        )}
       </div>
 
       {selectedOccurrence ? (
         <PlayerEventDetailsModal
           occurrence={selectedOccurrence}
           onClose={() => setSelectedOccurrenceRef(null)}
+          onViewAttendance={attendanceAction?.isAvailable(selectedOccurrence) ? () => {
+            setSelectedOccurrenceRef(null);
+            attendanceAction.onOpen(selectedOccurrence);
+          } : undefined}
           onEdit={(occurrence) => {
             setSelectedOccurrenceRef(null);
             onEditEvent?.(occurrence);
