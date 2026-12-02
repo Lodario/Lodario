@@ -96,6 +96,11 @@ body:has(.player-profile-shell) { --app-background-shade: rgba(0, 0, 0, var(--pr
   mask-image: linear-gradient(to bottom, black var(--app-safe-top), transparent);
   -webkit-mask-image: linear-gradient(to bottom, black var(--app-safe-top), transparent);
 }
+.native-player-app-shell .system-status-fade {
+  /* Older WebViews leave a black native status inset above the page. */
+  height: calc(var(--app-safe-top) + 42px);
+  background: linear-gradient(to bottom, #000, transparent);
+}
 .system-navigation-fade {
   bottom: 0;
   z-index: 30;

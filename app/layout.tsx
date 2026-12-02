@@ -10,6 +10,7 @@ import { DobReviewMonitor } from "@/components/guardian/DobReviewMonitor";
 import { OverlayScrollbars } from "@/components/OverlayScrollbars";
 import { getSiteUrl } from "@/lib/env/server";
 import { AppStartupProvider } from "@/components/AppLoadingScreen";
+import { nativeAppBootstrap } from "@/lib/native-app";
 
 const outfit = Outfit({ subsets: ["latin"], weight: ["300", "400", "500", "600", "700"] });
 
@@ -76,8 +77,9 @@ export default function RootLayout({
   };
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: nativeAppBootstrap }} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

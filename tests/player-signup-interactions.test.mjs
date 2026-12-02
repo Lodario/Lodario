@@ -11,7 +11,7 @@ const tick=()=>new Promise(resolve=>setImmediate(resolve));
 function compile(file,mocks,extra={}) {
   const module={exports:{}};
   const code=ts.transpileModule(readFileSync(new URL(`../${file}`,import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.React,esModuleInterop:true,target:ts.ScriptTarget.ES2020}}).outputText;
-  vm.runInNewContext(code,{module,exports:module.exports,require:name=>mocks[name]??(name==='@/lib/guardian/dob-review'?{DOB_REVIEW_EVENT:'lodario:dob-review-updated'}:name==='@/lib/player-signup-draft'?signupDraftHelpers:name==='@/components/EmailCodeEntry'?{EmailCodeEntry:'EmailCodeEntry'}:name==='@/lib/email-verification'?{EMAIL_CODE_LENGTH:6,EMAIL_CODE_RESEND_DELAY_MS:60000,verifySignupEmailCode:async()=>{throw new Error('Unexpected verification');},resendSignupEmailCode:async()=>{throw new Error('Unexpected resend');}}:require(name)),console,Error,URLSearchParams,setTimeout,clearTimeout,performance,...extra});
+  vm.runInNewContext(code,{module,exports:module.exports,require:name=>mocks[name]??(name==='@/lib/native-app'?{isNativeApp:()=>false}:name==='@/lib/guardian/dob-review'?{DOB_REVIEW_EVENT:'lodario:dob-review-updated'}:name==='@/lib/player-signup-draft'?signupDraftHelpers:name==='@/components/EmailCodeEntry'?{EmailCodeEntry:'EmailCodeEntry'}:name==='@/lib/email-verification'?{EMAIL_CODE_LENGTH:6,EMAIL_CODE_RESEND_DELAY_MS:60000,verifySignupEmailCode:async()=>{throw new Error('Unexpected verification');},resendSignupEmailCode:async()=>{throw new Error('Unexpected resend');}}:require(name)),console,Error,URLSearchParams,setTimeout,clearTimeout,performance,...extra});
   return module.exports;
 }
 function hookRuntime(){

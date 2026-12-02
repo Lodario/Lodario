@@ -18,6 +18,7 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { AppRole, getDefaultRouteForRole } from '@/lib/routeRoles';
+import { getNativeSignedOutRoute, isNativeApp } from '@/lib/native-app';
 import {
   isPublicBetaRoleEnabled,
   PUBLIC_BETA_FEATURES,
@@ -36,9 +37,12 @@ interface AuthGateProps {
 export function AuthGate({ children, requiredRole }: AuthGateProps) {
   const { user, userRole, isLoading } = useAuth();
   const router = useRouter();
+  const nativeSignedOutRoute = requiredRole && !isLoading && !user && isNativeApp()
+    ? getNativeSignedOutRoute()
+    : null;
   const redirectRoute = !isLoading && user && userRole && requiredRole && userRole !== requiredRole
     ? getDefaultRouteForRole(userRole)
-    : null;
+    : nativeSignedOutRoute;
 
   useEffect(() => {
     if (redirectRoute) router.replace(redirectRoute);

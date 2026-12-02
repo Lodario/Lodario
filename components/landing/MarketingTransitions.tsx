@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { getMarketingTransitionTarget } from '@/lib/marketingNavigation.mjs';
+import { isNativeApp } from '@/lib/native-app';
 
 /** Progressive enhancement for the public landing/account handoff only. */
 export function MarketingTransitions() {
@@ -22,7 +23,7 @@ export function MarketingTransitions() {
     const transitionDocument = document as Document & {
       startViewTransition?: (update: () => Promise<void>) => { finished: Promise<void> };
     };
-    if (!transitionDocument.startViewTransition || !['/', '/login', '/sign-in', '/player-signup'].includes(pathname)) return;
+    if (isNativeApp() || !transitionDocument.startViewTransition || !['/', '/login', '/sign-in', '/player-signup'].includes(pathname)) return;
 
     const navigate = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || activeRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

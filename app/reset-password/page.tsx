@@ -2,11 +2,12 @@
 
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '@/lib/AuthContext';
+import { AppLoadingScreen } from '@/components/AppLoadingScreen';
 import { useRouter } from 'next/navigation';
 import { Lock, Eye, EyeOff, Loader2, AlertCircle, ArrowRight } from 'lucide-react';
 
 export default function ResetPassword() {
-  const { updatePassword, session, signOut } = useAuth();
+  const { updatePassword, session, signOut, isLoading } = useAuth();
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -16,10 +17,10 @@ export default function ResetPassword() {
 
   // If there's no session, they probably shouldn't be here.
   useEffect(() => {
-    if (!session) {
-      router.push('/login');
+    if (!isLoading && !session) {
+      router.replace('/sign-in');
     }
-  }, [session, router]);
+  }, [isLoading, session, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,7 +50,7 @@ export default function ResetPassword() {
       } else {
         // Success! Sign them out and redirect to login
         await signOut();
-        router.push('/login');
+        router.replace('/sign-in');
       }
     } catch {
       setError('An unexpected error occurred. Please try again.');
@@ -58,7 +59,7 @@ export default function ResetPassword() {
     }
   };
 
-  if (!session) return null; // Avoid flashing the form while redirecting
+  if (isLoading || !session) return <AppLoadingScreen />;
 
   return (
     <div className="px-4 py-8 max-w-md mx-auto min-h-[80vh] flex flex-col justify-center">

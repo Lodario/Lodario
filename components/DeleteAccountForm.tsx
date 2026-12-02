@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { AlertTriangle, CheckCircle2, Loader2, LockKeyhole, Trash2, X } from 'lucide-react';
 import { AppLogo } from '@/components/AppLogo';
 import { PublicLegalLinks } from '@/components/legal/PublicLegalLinks';
+import { useNativeApp } from '@/hooks/useNativeApp';
 import { useAuth } from '@/lib/AuthContext';
+import { NATIVE_SIGN_IN } from '@/lib/native-app';
 import { supabase } from '@/lib/supabase';
 
 const DEFAULT_SUBJECT = 'Request for Account and Data Deletion';
@@ -23,6 +25,7 @@ function isEmail(value: string): boolean {
 
 export function DeleteAccountForm() {
   const { user, session, userRole, signIn, signOut } = useAuth();
+  const home = useNativeApp() ? NATIVE_SIGN_IN : '/';
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState(DEFAULT_SUBJECT);
   const [message, setMessage] = useState('');
@@ -136,7 +139,7 @@ export function DeleteAccountForm() {
       <main className="min-h-screen bg-[var(--background)] px-4 py-8 sm:px-6">
         <div className="mx-auto w-full max-w-xl">
           <header className="mb-6">
-            <Link href="/" aria-label="Lodario home" className="inline-flex items-center gap-3">
+            <Link href={home} aria-label="Lodario home" className="inline-flex items-center gap-3">
               <AppLogo size={48} priority />
               <span className="text-lg font-bold text-white">Lodario</span>
             </Link>
@@ -147,7 +150,7 @@ export function DeleteAccountForm() {
             <p className="mt-3 text-sm leading-6 text-gray-300">
               Your Lodario account deletion completed successfully. Your request and any feedback were sent to Lodario support.
             </p>
-            <Link href="/" className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/[0.05]">
+            <Link href={home} className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 px-5 text-sm font-semibold text-white hover:bg-white/[0.05]">
               Return to Lodario
             </Link>
           </section>
@@ -162,7 +165,7 @@ export function DeleteAccountForm() {
     <main className="min-h-screen bg-[var(--background)] px-4 py-8 sm:px-6">
       <div className="mx-auto w-full max-w-2xl">
         <header className="mb-6">
-          <Link href={!user ? '/' : userRole === 'coach' ? '/coach/settings' : userRole === 'guardian' ? '/guardian/settings' : '/profile'} aria-label="Back to Lodario" className="inline-flex items-center gap-3">
+          <Link href={!user ? home : userRole === 'coach' ? '/coach/settings' : userRole === 'guardian' ? '/guardian/settings' : '/profile'} aria-label="Back to Lodario" className="inline-flex items-center gap-3">
             <AppLogo size={48} priority />
             <span className="text-lg font-bold text-white">Lodario</span>
           </Link>

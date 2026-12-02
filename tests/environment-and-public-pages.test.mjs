@@ -246,7 +246,7 @@ test('key public and account surfaces retain responsive, labelled, keyboard-visi
   assert.match(globals, /outline: 2px solid var\(--accent-primary\)/);
   assert.match(publicLayout, /max-w-3xl/);
   assert.match(publicLayout, /px-4[\s\S]*?sm:px-6/);
-  assert.match(publicLayout, /aria-label="Lodario beta home"/);
+  assert.match(publicLayout, /aria-label=\{native \? 'Return to Lodario app' : 'Lodario beta home'\}/);
   assert.match(auth, /htmlFor="auth-email"/);
   assert.match(auth, /htmlFor="auth-password"/);
   assert.match(onboarding, /htmlFor="onboarding-display-name"/);

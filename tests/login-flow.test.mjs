@@ -49,14 +49,14 @@ function load(relativePath, mocks, globals = {}) {
   vm.runInNewContext(output, {
     module, exports: module.exports,
     require: name => mocks[name] ?? require(name),
-    setTimeout, clearTimeout, console,
+    setTimeout, clearTimeout, console, React,
     window: { localStorage: { getItem: () => null } },
     ...globals,
   });
   return module.exports;
 }
 
-function authHarness(initialSession, { profileRole = 'coach', linkedRoles = [], profileRequest, savedRole } = {}) {
+function authHarness(initialSession, { profileRole = 'coach', linkedRoles = [], profileRequest, savedRole, nativeWindow } = {}) {
   const runtime = hooks();
   const requests = [];
   const signups = [];
@@ -64,6 +64,7 @@ function authHarness(initialSession, { profileRole = 'coach', linkedRoles = [], 
   const supabase = {
     auth: {
       signUp: async payload => { signups.push(payload); return { error: null }; },
+      signOut: async () => ({ error: null }),
       getSession: async () => ({ data: { session: initialSession } }),
       onAuthStateChange(callback) {
         listener = callback;
@@ -83,9 +84,10 @@ function authHarness(initialSession, { profileRole = 'coach', linkedRoles = [], 
     react: runtime.react,
     './supabase': { supabase },
     './signup-consent': load('lib/signup-consent.ts', {}),
+    './native-app': load('lib/native-app.ts', {}, { window: nativeWindow }),
     './routeRoles': { isAppRole },
     './betaScope.mjs': { isPublicBetaRoleEnabled },
-  }, { window: { localStorage: { getItem: () => savedRole ?? null } } });
+  }, { window: nativeWindow ?? { localStorage: { getItem: () => savedRole ?? null } } });
   const state = () => runtime.render(AuthProvider).props.value;
   state();
   const [cleanup] = runtime.mount();
@@ -93,6 +95,72 @@ function authHarness(initialSession, { profileRole = 'coach', linkedRoles = [], 
 }
 
 const session = (id = 'account-a', role = 'coach') => ({ user: { id, user_metadata: { role } }, access_token: 'test-token' });
+
+test('native launch welcomes new installs, restores a workspace, and sends signed-out users to sign in', async () => {
+  const stored = new Map();
+  const nativeWindow = {
+    navigator: { userAgent: 'Mozilla/5.0 (Linux; Android 14) LodarioNative/1' },
+    localStorage: { getItem: key => stored.get(key) ?? null, setItem: (key, value) => stored.set(key, value) },
+    location: { pathname: '/profile', replace: path => redirects.push(path) },
+  };
+  const redirects = [];
+  const nativeApp = load('lib/native-app.ts', {}, { window: nativeWindow });
+  const runtime = hooks();
+  let auth = { isLoading: true, user: null, userRole: null };
+  const { NativeAppEntry } = load('components/NativeAppEntry.tsx', {
+    react: runtime.react,
+    'next/navigation': { useRouter: () => ({ replace: route => redirects.push(route) }) },
+    '@/lib/AuthContext': { useAuth: () => auth },
+    '@/components/AppLoadingScreen': { AppLoadingScreen: () => null },
+    '@/lib/native-app': nativeApp,
+    '@/lib/routeRoles': { getDefaultRouteForRole: resolveDefaultRoleRoute },
+  });
+  const launch = () => { runtime.render(NativeAppEntry); runtime.mount(); };
+
+  launch();
+  assert.deepEqual(redirects, [], 'Wait for the persisted session before choosing a route');
+  auth = { ...auth, isLoading: false };
+  launch();
+  assert.equal(redirects.at(-1), '/player-signup');
+
+  const existing = authHarness(session('native-player', 'player'), { profileRole: 'player', nativeWindow });
+  try {
+    await tick();
+    auth = existing.state();
+    launch();
+    assert.equal(redirects.at(-1), '/app');
+    await existing.state().signOut();
+    assert.equal(redirects.at(-1), '/sign-in');
+    auth = existing.state();
+    launch();
+    assert.equal(redirects.at(-1), '/sign-in', 'Reopening after sign-out must not start fresh signup');
+  } finally { existing.cleanup(); }
+
+  nativeWindow.navigator.userAgent = 'Mozilla/5.0 (Linux; Android 14)';
+  launch();
+  assert.equal(redirects.at(-1), '/', 'A phone browser is still the public website');
+});
+
+test('older installed builds redirect before showing marketing and keep legal pages in place', () => {
+  const { nativeAppBootstrap } = load('lib/native-app.ts', {});
+  for (const [pathname, native, expected] of [
+    ['/', true, '/native?example=1#example'],
+    ['/beta', true, '/native?example=1#example'],
+    ['/terms', true, undefined],
+    ['/privacy', true, undefined],
+    ['/', false, undefined],
+  ]) {
+    const redirects = [];
+    const style = {};
+    vm.runInNewContext(nativeAppBootstrap, {
+      window: { Capacitor: { isNativePlatform: () => native } },
+      location: { pathname, search: '?example=1', hash: '#example', replace: path => redirects.push(path) },
+      document: { documentElement: { style } },
+    });
+    assert.equal(redirects[0], expected);
+    assert.equal(style.visibility, expected ? 'hidden' : undefined);
+  }
+});
 
 test('session bootstrap shares role lookup and starts both database reads together', async () => {
   const profileRequest = deferred();
@@ -169,6 +237,7 @@ test('all role mismatches redirect automatically and hide the wrong workspace', 
         '@/lib/email-verification': { EMAIL_CODE_LENGTH:6,EMAIL_CODE_RESEND_DELAY_MS:60000 },
         '@/components/legal/PublicLegalLinks': { PublicLegalLinks: () => null },
         '@/lib/routeRoles': { getDefaultRouteForRole: resolveDefaultRoleRoute },
+        '@/lib/native-app': load('lib/native-app.ts', {}),
         '@/lib/betaScope.mjs': {},
       });
       const view = runtime.render(AuthGate, { requiredRole, children: 'workspace-content' });

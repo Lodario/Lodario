@@ -5,6 +5,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from './supabase';
 import { AppRole, isAppRole } from './routeRoles';
 import { buildSignupEmailPreference } from './signup-consent';
+import { isNativeApp, rememberNativeAccount, NATIVE_SIGN_IN } from './native-app';
 import {
   isPublicBetaRoleEnabled,
   PUBLIC_BETA_UNAVAILABLE_MESSAGE,
@@ -98,6 +99,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     const syncSession = async (nextSession: Session | null, updateUser = false) => {
       if (!isMounted) return;
+      if (nextSession?.user) rememberNativeAccount();
 
       setSession(nextSession);
       setUser(current => current?.id === nextSession?.user.id && !updateUser ? current : nextSession?.user ?? null);
@@ -240,10 +242,15 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    rememberNativeAccount();
     setUser(null);
     setSession(null);
     setUserRoleState(null);
     setAvailableRoles([]);
+    // Account deletion shows its confirmation and password reset owns its redirect.
+    if (isNativeApp() && ![NATIVE_SIGN_IN, '/delete-account', '/reset-password'].includes(window.location.pathname)) {
+      window.location.replace(NATIVE_SIGN_IN);
+    }
   };
 
   const resetPassword = async (email: string): Promise<{ error: string | null }> => {
